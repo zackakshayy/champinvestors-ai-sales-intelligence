@@ -1,0 +1,100 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  ChampInvestors AI Sales Intelligence Loop — .gitignore
+#  SECURITY: This file ensures no PII, secrets, or generated data reaches git.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Environment & secrets (NEVER commit) ─────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.secret
+secrets/
+credentials/
+*_credentials.json
+
+# ── Generated data (contains synthetic PII: names, emails, pitch bodies) ─────
+data/input/raw/advisors/advisors.csv
+data/input/raw/advisors/sales_history.csv
+data/input/raw/advisors/linkedin_profiles.json
+data/input/raw/customers/customers.csv
+data/input/raw/products/products.csv
+data/input/raw/market/market_data.csv
+data/input/processed/*.csv
+data/input/processed/*.parquet
+
+# ── Model artefacts (large binaries, no value in git) ────────────────────────
+data/output/models/*.joblib
+data/output/models/*.pkl
+data/output/models/*.bin
+data/output/models/*.onnx
+
+# ── Pipeline outputs (contain advisor names, pitch text, feedback) ────────────
+data/output/pitches/
+data/output/feedback/
+data/output/reports/*.log
+data/output/reports/pipeline.log
+
+# All report outputs are generated at runtime — regenerate with python main.py
+# Only .gitkeep is tracked to preserve the directory scaffold
+data/output/reports/*.csv
+data/output/reports/*.json
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+*.egg
+
+# ── Virtual environments ──────────────────────────────────────────────────────
+venv/
+.venv/
+env/
+ENV/
+.virtualenv/
+.python-version
+
+# ── Jupyter ───────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# ── OS artefacts ──────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ── IDE / editor ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+*.sublime-project
+*.sublime-workspace
+
+# ── Logs & temp ───────────────────────────────────────────────────────────────
+*.log
+nohup.out
+*.tmp
+*.temp
+/tmp/
+
+# ── Test artefacts ────────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+*.cover

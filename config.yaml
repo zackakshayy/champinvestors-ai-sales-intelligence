@@ -1,0 +1,68 @@
+project:
+  name: "ChampInvestors AI Sales Intelligence Loop"
+  version: "1.0.0-POC"
+  company: "ChampInvestors LLP"
+  target_market: "US Financial Advisors"
+
+data:
+  seed: 42
+  advisors_count: 500
+  products_count: 52
+  customers_per_advisor: 10
+  sales_history_months: 18
+  output_format: "csv"
+
+model:
+  propensity:
+    algorithm: "xgboost"
+    n_estimators: 300
+    max_depth: 6
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    eval_metric: "auc"
+    early_stopping_rounds: 20
+  recommendation:
+    top_k: 5
+    min_propensity_score: 0.55
+    diversification_factor: 0.3
+  interpretability:
+    shap_sample_size: 200
+    lime_num_features: 8
+
+llm:
+  provider: "anthropic"
+  model: "claude-sonnet-4-6"
+  use_mock: true
+  max_tokens: 800
+  temperature: 0.7
+  pitch_length: "medium"
+
+salesforce:
+  mock_mode: true
+  org_url: "https://champinvestors.my.salesforce.com"
+  api_version: "v58.0"
+  objects:
+    - "Opportunity"
+    - "Contact"
+    - "Lead"
+    - "Account"
+
+pilot:
+  sales_reps_count: 10
+  simulation_days: 30
+  interactions_per_day: 5
+  feedback_capture_rate: 0.85
+
+paths:
+  raw_data: "data/input/raw"
+  processed_data: "data/input/processed"
+  models: "data/output/models"
+  pitches: "data/output/pitches"
+  reports: "data/output/reports"
+  feedback: "data/output/feedback"
+
+logging:
+  level: "INFO"
+  format: "{time:YYYY-MM-DD HH:mm:ss} | {level} | {module} | {message}"
+  file: "data/output/reports/pipeline.log"

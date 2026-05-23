@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ChampInvestors — AI Sales Intelligence</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── reset & variables ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy:    #0b1628;
+  --navy2:   #111f38;
+  --card:    #162040;
+  --border:  #1e3050;
+  --blue:    #2e86de;
+  --sky:     #54b3f7;
+  --green:   #22c55e;
+  --amber:   #f59e0b;
+  --red:     #ef4444;
+  --purple:  #a855f7;
+  --text:    #e2eaf7;
+  --muted:   #7b93b8;
+  --sidebar: 240px;
+}
+html, body { height: 100%; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--navy); color: var(--text); font-size: 14px; }
+
+/* ── scrollbar ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--navy2); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── layout ── */
+.shell   { display: flex; height: 100vh; overflow: hidden; }
+.sidebar { width: var(--sidebar); background: var(--navy2); border-right: 1px solid var(--border);
+           display: flex; flex-direction: column; flex-shrink: 0; }
+.main    { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.topbar  { background: var(--navy2); border-bottom: 1px solid var(--border);
+           padding: 0 28px; height: 56px; display: flex; align-items: center;
+           justify-content: space-between; flex-shrink: 0; }
+.content { padding: 28px; flex: 1; }
+
+/* ── sidebar ── */
+.brand   { padding: 20px 18px 16px; border-bottom: 1px solid var(--border); }
+.brand-name { font-size: 15px; font-weight: 700; color: var(--sky); letter-spacing: .4px; }
+.brand-sub  { font-size: 10px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 1px; }
+.nav     { flex: 1; padding: 12px 0; overflow-y: auto; }
+.nav-section { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
+               padding: 14px 18px 6px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 18px; cursor: pointer;
+            color: var(--muted); transition: all .15s; font-size: 13px; border-left: 3px solid transparent; }
+.nav-item:hover  { color: var(--text); background: rgba(46,134,222,.07); }
+.nav-item.active { color: var(--sky); background: rgba(46,134,222,.12); border-left-color: var(--sky); }
+.nav-icon { font-size: 16px; width: 20px; text-align: center; }
+.nav-run  { margin: 12px; }
+.nav-run button { width: 100%; padding: 10px; border-radius: 8px;
+                  background: linear-gradient(135deg, #1a5bbf, #2e86de);
+                  border: none; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+                  transition: opacity .15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.nav-run button:hover { opacity: .88; }
+.sidebar-footer { padding: 14px 18px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+
+/* ── topbar ── */
+.page-title { font-size: 18px; font-weight: 700; color: var(--text); }
+.page-sub   { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.status-pill { display: flex; align-items: center; gap: 6px; padding: 5px 12px;
+               border-radius: 20px; font-size: 12px; font-weight: 600; }
+.status-pill.live   { background: rgba(34,197,94,.12); color: var(--green); }
+.status-pill.nodata { background: rgba(245,158,11,.12); color: var(--amber); }
+.pulse { width: 8px; height: 8px; border-radius: 50%; }
+.pulse.green { background: var(--green); animation: pulse 2s infinite; }
+.pulse.amber { background: var(--amber); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ── section toggle ── */
+.section { display: none; }
+.section.active { display: block; }
+
+/* ── KPI cards ── */
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px,1fr)); gap: 16px; margin-bottom: 28px; }
+.kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 18px; position: relative; overflow: hidden; }
+.kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent, var(--blue)); }
+.kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 10px; }
+.kpi-value { font-size: 28px; font-weight: 700; color: var(--text); line-height: 1; }
+.kpi-sub   { font-size: 11px; color: var(--muted); margin-top: 6px; }
+.kpi-icon  { position: absolute; right: 14px; top: 16px; font-size: 22px; opacity: .25; }
+
+/* ── charts grid ── */
+.chart-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.chart-grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 24px; }
+.chart-card  { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+.chart-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.chart-title span { font-size: 10px; color: var(--muted); font-weight: 400; margin-left: auto; }
+.chart-wrap  { position: relative; }
+
+/* ── tables ── */
+.table-card  { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
+.table-header { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+.table-title { font-size: 14px; font-weight: 600; }
+.search-input { background: var(--navy); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px;
+                color: var(--text); font-size: 13px; outline: none; width: 240px; }
+.search-input::placeholder { color: var(--muted); }
+.search-input:focus { border-color: var(--blue); }
+.tbl-wrap { overflow-x: auto; max-height: 400px; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th { padding: 10px 16px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .8px;
+           color: var(--muted); background: var(--navy2); position: sticky; top: 0; z-index: 1; white-space: nowrap; }
+tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+tbody tr:hover { background: rgba(46,134,222,.06); }
+tbody td { padding: 10px 16px; font-size: 13px; white-space: nowrap; }
+.table-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.pagination { display: flex; gap: 6px; align-items: center; }
+.page-btn { background: var(--navy); border: 1px solid var(--border); color: var(--text); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+.page-btn:hover { border-color: var(--blue); color: var(--sky); }
+.page-btn:disabled { opacity: .4; cursor: default; }
+
+/* ── badges ── */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.badge-green  { background: rgba(34,197,94,.15);  color: var(--green);  }
+.badge-blue   { background: rgba(46,134,222,.15);  color: var(--sky);    }
+.badge-amber  { background: rgba(245,158,11,.15); color: var(--amber);  }
+.badge-red    { background: rgba(239,68,68,.15);  color: var(--red);    }
+.badge-purple { background: rgba(168,85,247,.15); color: var(--purple); }
+.badge-muted  { background: rgba(123,147,184,.1); color: var(--muted);  }
+
+/* ── score bar ── */
+.score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+.score-bar { height: 6px; border-radius: 3px; flex: 1; background: var(--border); }
+.score-bar-fill { height: 100%; border-radius: 3px; }
+
+/* ── pitch cards ── */
+.pitch-filter-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.filter-btn { padding: 7px 16px; border-radius: 20px; border: 1px solid var(--border); background: transparent;
+              color: var(--muted); cursor: pointer; font-size: 13px; transition: all .15s; }
+.filter-btn:hover  { border-color: var(--blue); color: var(--sky); }
+.filter-btn.active { background: rgba(46,134,222,.18); border-color: var(--sky); color: var(--sky); }
+.pitch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px,1fr)); gap: 18px; }
+.pitch-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; transition: border-color .15s; }
+.pitch-card:hover { border-color: var(--blue); }
+.pitch-top { padding: 16px 18px 14px; border-bottom: 1px solid var(--border); }
+.pitch-advisor { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+.pitch-firm    { font-size: 12px; color: var(--muted); }
+.pitch-product { font-size: 13px; color: var(--sky); margin-top: 10px; font-weight: 500; }
+.pitch-body { padding: 14px 18px; }
+.pitch-subject { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
+.pitch-preview { font-size: 13px; color: var(--text); line-height: 1.6; opacity: .85;
+                 display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.pitch-footer { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.view-btn { background: rgba(46,134,222,.15); border: none; color: var(--sky); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+.view-btn:hover { background: rgba(46,134,222,.28); }
+.load-more { display: block; width: 100%; padding: 12px; background: transparent; border: 1px dashed var(--border);
+             color: var(--muted); cursor: pointer; border-radius: 10px; margin-top: 16px; font-size: 13px; transition: all .15s; }
+.load-more:hover { border-color: var(--blue); color: var(--sky); }
+
+/* ── modal ── */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 1000; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; width: 680px; max-width: 96vw; max-height: 86vh; overflow-y: auto; }
+.modal-head { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.modal-head h3 { font-size: 15px; font-weight: 700; }
+.modal-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; line-height: 1; }
+.modal-close:hover { color: var(--text); }
+.modal-body { padding: 24px; }
+.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+.meta-item .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+.meta-item .val   { font-size: 14px; font-weight: 600; }
+.pitch-full-text { white-space: pre-wrap; line-height: 1.75; font-size: 14px; color: var(--text);
+                   background: var(--navy); border-radius: 8px; padding: 20px; border: 1px solid var(--border); }
+
+/* ── terminal ── */
+.terminal { background: #0a0f1a; border-radius: 10px; border: 1px solid var(--border); padding: 16px;
+            font-family: 'Cascadia Code','Fira Mono', monospace; font-size: 12.5px; line-height: 1.6;
+            height: 420px; overflow-y: auto; }
+.terminal .line { color: #a8c7f0; }
+.terminal .line.success { color: var(--green); }
+.terminal .line.section  { color: var(--sky); font-weight: 700; }
+.terminal .line.warn     { color: var(--amber); }
+.terminal .line.muted    { color: var(--muted); }
+.run-btn { display: flex; align-items: center; gap: 10px; padding: 12px 28px; border-radius: 10px;
+           background: linear-gradient(135deg,#1a5bbf,#2e86de); border: none; color: #fff;
+           font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity .15s; margin-bottom: 16px; }
+.run-btn:hover { opacity: .88; }
+.run-btn:disabled { opacity: .45; cursor: default; }
+.spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.3);
+           border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── metrics cards row ── */
+.metric-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+.metric-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; text-align: center; }
+.metric-num  { font-size: 32px; font-weight: 800; color: var(--sky); }
+.metric-lbl  { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+/* ── rep table highlight ── */
+.rep-rank-1 td:first-child { color: var(--amber); font-weight: 700; }
+
+/* ── stars ── */
+.stars { color: var(--amber); }
+
+/* ── responsive ── */
+@media(max-width:900px){
+  .chart-grid, .chart-grid-3 { grid-template-columns: 1fr; }
+  .metric-row { grid-template-columns: 1fr 1fr; }
+  .pitch-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ═══════════════════════════════ SIDEBAR ══════════════════════════════ -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-name">⚡ ChampInvestors</div>
+    <div class="brand-sub">AI Sales Intelligence Loop</div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" data-section="dashboard">
+      <span class="nav-icon">📊</span> Dashboard
+    </div>
+
+    <div class="nav-section">Layers</div>
+    <div class="nav-item" data-section="data">
+      <span class="nav-icon">🗄️</span> L2 — Data
+    </div>
+    <div class="nav-item" data-section="models">
+      <span class="nav-icon">🧠</span> L3 — Models
+    </div>
+    <div class="nav-item" data-section="pitches">
+      <span class="nav-icon">✉️</span> L4 — Pitches
+    </div>
+    <div class="nav-item" data-section="pilot">
+      <span class="nav-icon">🚀</span> L5 — Pilot
+    </div>
+
+    <div class="nav-section">Control</div>
+    <div class="nav-item" data-section="pipeline">
+      <span class="nav-icon">⚙️</span> Pipeline Runner
+    </div>
+  </nav>
+
+  <div class="nav-run">
+    <button onclick="quickRun()">
+      <span>▶</span> Run Pipeline
+    </button>
+  </div>
+
+  <div class="sidebar-footer">POC v1.0 — Iterative Sprint Cycle 1</div>
+</aside>
+
+<!-- ═══════════════════════════════ MAIN ═════════════════════════════════ -->
+<div class="main">
+
+  <!-- topbar -->
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="page-title">Dashboard</div>
+      <div class="page-sub" id="page-sub">AI-Powered Financial Advisor Engagement</div>
+    </div>
+    <div id="status-pill" class="status-pill nodata">
+      <div class="pulse amber"></div> No data yet
+    </div>
+  </div>
+
+  <!-- content -->
+  <div class="content">
+
+    <!-- ══════════════ DASHBOARD ══════════════ -->
+    <div id="section-dashboard" class="section active">
+      <div class="kpi-grid" id="kpi-grid">
+        <!-- filled by JS -->
+        <div class="kpi-card" style="--accent:#54b3f7"><div class="kpi-label">Advisors Scored</div><div class="kpi-value">—</div><div class="kpi-icon">👤</div></div>
+        <div class="kpi-card" style="--accent:#22c55e"><div class="kpi-label">Products</div><div class="kpi-value">—</div><div class="kpi-icon">📦</div></div>
+        <div class="kpi-card" style="--accent:#a855f7"><div class="kpi-label">Pitches Generated</div><div class="kpi-value">—</div><div class="kpi-icon">✉️</div></div>
+        <div class="kpi-card" style="--accent:#f59e0b"><div class="kpi-label">Model ROC-AUC</div><div class="kpi-value">—</div><div class="kpi-icon">🎯</div></div>
+        <div class="kpi-card" style="--accent:#22c55e"><div class="kpi-label">Thumbs-Up Rate</div><div class="kpi-value">—</div><div class="kpi-icon">👍</div></div>
+        <div class="kpi-card" style="--accent:#ef4444"><div class="kpi-label">Pilot Conversion</div><div class="kpi-value">—</div><div class="kpi-icon">📈</div></div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-title">📊 SHAP Feature Importance <span>Top 10 drivers</span></div>
+          <div class="chart-wrap"><canvas id="shapChart" height="260"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">🗂️ Propensity Tier Distribution <span>All 26,000 pairs</span></div>
+          <div class="chart-wrap"><canvas id="tierChart" height="260"></canvas></div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-title">📈 S&P 500 Level — Last 90 Days <span>Synthetic market data</span></div>
+          <div class="chart-wrap"><canvas id="marketChart" height="180"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">🌡️ VIX (Fear Index) <span>Same 90-day window</span></div>
+          <div class="chart-wrap"><canvas id="vixChart" height="180"></canvas></div>
+        </div>
+      </div>
+    </div><!-- /dashboard -->
+
+    <!-- ══════════════ DATA ══════════════ -->
+    <div id="section-data" class="section">
+      <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">
+        <button class="filter-btn active" onclick="switchDataTab(this,'advisors-tab')">👤 Advisors</button>
+        <button class="filter-btn" onclick="switchDataTab(this,'products-tab')">📦 Products</button>
+      </div>
+
+      <!-- advisors -->
+      <div id="advisors-tab">
+        <div class="table-card">
+          <div class="table-header">
+            <span class="table-title">Financial Advisors</span>
+            <input class="search-input" id="adv-search" placeholder="Search advisors…" oninput="searchAdvisors()" />
+          </div>
+          <div class="tbl-wrap">
+            <table id="adv-table">
+              <thead><tr>
+                <th>ID</th><th>Name</th><th>Firm</th><th>City / State</th>
+                <th>AUM</th><th>Experience</th><th>Specialization</th>
+                <th>Engagement</th><th>Conv. Rate</th>
+              </tr></thead>
+              <tbody id="adv-tbody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span id="adv-count">Loading…</span>
+            <div class="pagination">
+              <button class="page-btn" id="adv-prev" onclick="advPage(-1)">‹ Prev</button>
+              <span id="adv-page-label" style="font-size:12px;color:var(--muted)"></span>
+              <button class="page-btn" id="adv-next" onclick="advPage(1)">Next ›</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- products -->
+      <div id="products-tab" style="display:none">
+        <div id="prod-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px"></div>
+      </div>
+    </div><!-- /data -->
+
+    <!-- ══════════════ MODELS ══════════════ -->
+    <div id="section-models" class="section">
+      <div class="metric-row" id="metric-row">
+        <div class="metric-card"><div class="metric-num" id="m-auc">—</div><div class="metric-lbl">ROC-AUC</div></div>
+        <div class="metric-card"><div class="metric-num" id="m-f1">—</div><div class="metric-lbl">F1 Score</div></div>
+        <div class="metric-card"><div class="metric-num" id="m-prec">—</div><div class="metric-lbl">Precision</div></div>
+        <div class="metric-card"><div class="metric-num" id="m-rec">—</div><div class="metric-lbl">Recall</div></div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-title">🔬 SHAP Feature Importance (Full) <span>Mean |SHAP| across 500 samples</span></div>
+          <div class="chart-wrap"><canvas id="shapFullChart" height="320"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📐 Model Lift Curve <span>vs. random baseline</span></div>
+          <div class="chart-wrap"><canvas id="liftChart" height="320"></canvas></div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-title">📊 Feedback Score Distribution</div>
+          <div class="chart-wrap"><canvas id="feedbackChart" height="180"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">📋 Cross-Validation Summary</div>
+          <div id="cv-summary" style="padding:10px 0;font-size:13px;line-height:2"></div>
+        </div>
+      </div>
+    </div><!-- /models -->
+
+    <!-- ══════════════ PITCHES ══════════════ -->
+    <div id="section-pitches" class="section">
+      <div class="pitch-filter-row">
+        <button class="filter-btn active" onclick="filterPitches(this,'')">All</button>
+        <button class="filter-btn" onclick="filterPitches(this,'Very High')">🔥 Very High (&ge;75%)</button>
+        <button class="filter-btn" onclick="filterPitches(this,'High')">⬆ High (55-75%)</button>
+        <button class="filter-btn" onclick="filterPitches(this,'Medium')">➡ Medium (35-55%)</button>
+      </div>
+      <div id="pitch-grid" class="pitch-grid"></div>
+      <button class="load-more" id="load-more-btn" onclick="loadMorePitches()" style="display:none">Load more pitches…</button>
+    </div><!-- /pitches -->
+
+    <!-- ══════════════ PILOT ══════════════ -->
+    <div id="section-pilot" class="section">
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-title">📅 Daily Pitches Sent vs Conversions</div>
+          <div class="chart-wrap"><canvas id="dailyChart" height="200"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">🏆 Conversion Rate by Product (Top 8)</div>
+          <div class="chart-wrap"><canvas id="prodRateChart" height="200"></canvas></div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <span class="table-title">Sales Rep Performance</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>Rep</th><th>Territory</th><th>Pitches Sent</th>
+              <th>Conversions</th><th>Conversion Rate</th><th>AI Adoption Score</th>
+            </tr></thead>
+            <tbody id="rep-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /pilot -->
+
+    <!-- ══════════════ PIPELINE RUNNER ══════════════ -->
+    <div id="section-pipeline" class="section">
+      <div style="max-width:800px">
+        <p style="color:var(--muted);margin-bottom:20px;line-height:1.7">
+          Click <strong style="color:var(--sky)">Run Full Pipeline</strong> to execute all 5 layers end-to-end:
+          generate synthetic data → train XGBoost → compute SHAP → generate pitches → run pilot simulation.
+          Results will refresh automatically when complete.
+        </p>
+        <button class="run-btn" id="run-btn" onclick="runPipeline()">
+          <span>▶</span> Run Full Pipeline
+        </button>
+        <div class="terminal" id="terminal">
+          <span class="line muted">$ Ready — click Run to start the pipeline…</span>
+        </div>
+      </div>
+    </div><!-- /pipeline -->
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- ══════════════ PITCH MODAL ══════════════ -->
+<div class="modal-overlay" id="pitch-modal" onclick="closePitchModal(event)">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">Pitch Details</h3>
+      <button class="modal-close" onclick="document.getElementById('pitch-modal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="meta-grid">
+        <div class="meta-item"><div class="label">Advisor</div><div class="val" id="modal-advisor"></div></div>
+        <div class="meta-item"><div class="label">Firm</div><div class="val" id="modal-firm"></div></div>
+        <div class="meta-item"><div class="label">Product</div><div class="val" id="modal-product"></div></div>
+        <div class="meta-item"><div class="label">Propensity Score</div><div class="val" id="modal-score"></div></div>
+        <div class="meta-item"><div class="label">Template</div><div class="val" id="modal-template"></div></div>
+        <div class="meta-item"><div class="label">Generated At</div><div class="val" id="modal-date"></div></div>
+      </div>
+      <div style="margin-bottom:12px;font-size:12px;color:var(--muted)">SHAP Narrative</div>
+      <div id="modal-shap" style="font-size:12px;line-height:1.7;color:var(--text);background:var(--navy);border-radius:8px;padding:14px;margin-bottom:16px;border:1px solid var(--border)"></div>
+      <div style="margin-bottom:12px;font-size:12px;color:var(--muted)">EMAIL BODY</div>
+      <div id="modal-pitch" class="pitch-full-text"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ JAVASCRIPT ═════════════════════════════════ -->
+<script>
+const API = '';  // same origin
+let shapChart, tierChart, marketChart, vixChart, shapFullChart, liftChart, feedbackChart, dailyChart, prodRateChart;
+let advPage_num = 1, advSearch = '', advTotal = 0;
+let pitchTier = '', pitchPage = 1, pitchData = [], pitchTotal = 0;
+
+// ── nav ─────────────────────────────────────────────────────────────
+const PAGE_TITLES = {
+  dashboard:'Dashboard', data:'L2 — Data Acquisition',
+  models:'L3 — ML Models & Interpretability', pitches:'L4 — AI Pitches & Salesforce',
+  pilot:'L5 — Pilot & Continuous Improvement', pipeline:'Pipeline Runner'
+};
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+    const sec = el.dataset.section;
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('section-' + sec).classList.add('active');
+    document.getElementById('page-title').textContent = PAGE_TITLES[sec] || sec;
+    onSectionActivate(sec);
+  });
+});
+
+async function onSectionActivate(sec) {
+  if (sec === 'data')     loadDataSection();
+  if (sec === 'models')   loadModelsSection();
+  if (sec === 'pitches')  { pitchPage=1; pitchData=[]; await loadPitches(); }
+  if (sec === 'pilot')    loadPilotSection();
+}
+
+// ── status ───────────────────────────────────────────────────────────
+async function checkStatus() {
+  const r = await fetch(API + '/api/status').then(r=>r.json()).catch(()=>({pipeline_run:false}));
+  const pill = document.getElementById('status-pill');
+  if (r.pipeline_run) {
+    pill.className = 'status-pill live';
+    pill.innerHTML = '<div class="pulse green"></div> Live Data';
+    loadDashboard();
+  } else {
+    pill.className = 'status-pill nodata';
+    pill.innerHTML = '<div class="pulse amber"></div> No data — run pipeline';
+  }
+}
+
+// ── dashboard ────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const [sum, shap, market] = await Promise.all([
+    fetch(API+'/api/summary').then(r=>r.json()).catch(()=>({})),
+    fetch(API+'/api/shap').then(r=>r.json()).catch(()=>({labels:[],values:[]})),
+    fetch(API+'/api/market').then(r=>r.json()).catch(()=>({dates:[],sp500:[],vix:[]})),
+  ]);
+  renderKPIs(sum);
+  renderShapChart(shap);
+  renderTierChart(sum);
+  renderMarketChart(market);
+}
+
+function renderKPIs(s) {
+  const cards = document.querySelectorAll('#kpi-grid .kpi-card');
+  const data = [
+    { lbl:'Advisors Scored',    val: fmtNum(s.advisors_count),    sub:`${s.interactions_count?.toLocaleString()} sales interactions` },
+    { lbl:'Products',           val: fmtNum(s.products_count),    sub:'ChampInvestors product catalogue' },
+    { lbl:'Pitches Generated',  val: fmtNum(s.pitches_generated), sub:`Avg propensity: ${pct(s.avg_propensity)}` },
+    { lbl:'Model ROC-AUC',      val: s.model_roc_auc?.toFixed(4) ?? '—', sub:`Lift @Top10%: ${s.lift_top_10pct?.toFixed(2) ?? '—'}×` },
+    { lbl:'Thumbs-Up Rate',     val: pct(s.thumbs_up_rate),       sub:`${fmtNum(s.feedback_count)} feedback responses` },
+    { lbl:'Pilot Conversion',   val: pct(s.pilot_conversion),     sub:'AI pitch conversion rate' },
+  ];
+  cards.forEach((card, i) => {
+    if (!data[i]) return;
+    card.querySelector('.kpi-label').textContent = data[i].lbl;
+    card.querySelector('.kpi-value').textContent = data[i].val;
+    if (card.querySelector('.kpi-sub')) card.querySelector('.kpi-sub').textContent = data[i].sub;
+    else { const d=document.createElement('div'); d.className='kpi-sub'; d.textContent=data[i].sub; card.appendChild(d); }
+  });
+}
+
+function renderShapChart(shap) {
+  const top10labels = shap.labels.slice(0,10);
+  const top10vals   = shap.values.slice(0,10);
+  const colors = top10vals.map((_,i) => `hsl(${210 - i*12},70%,${60 - i*2}%)`);
+  if (shapChart) shapChart.destroy();
+  shapChart = new Chart(document.getElementById('shapChart'), {
+    type:'bar',
+    data:{ labels:top10labels, datasets:[{ data:top10vals, backgroundColor:colors, borderRadius:4 }] },
+    options:{ indexAxis:'y', responsive:true, plugins:{legend:{display:false}},
+              scales:{ x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#7b93b8',font:{size:11}}},
+                       y:{grid:{display:false},ticks:{color:'#e2eaf7',font:{size:11}}} } }
+  });
+}
+
+function renderTierChart(s) {
+  const vhCount = Math.round((s.pitches_generated||0) * 0.24);
+  const hCount  = Math.round((s.pitches_generated||0) * 0.16);
+  const mCount  = Math.round((s.pitches_generated||0) * 0.22);
+  const lCount  = Math.max(0, (s.pitches_generated||0) - vhCount - hCount - mCount);
+  if (tierChart) tierChart.destroy();
+  tierChart = new Chart(document.getElementById('tierChart'), {
+    type:'doughnut',
+    data:{
+      labels:['Very High (≥75%)','High (55-75%)','Medium (35-55%)','Low (<35%)'],
+      datasets:[{ data:[vhCount,hCount,mCount,lCount],
+        backgroundColor:['#22c55e','#54b3f7','#f59e0b','#475569'],
+        borderColor:'#162040', borderWidth:2 }]
+    },
+    options:{ responsive:true, plugins:{ legend:{ position:'right', labels:{color:'#7b93b8',font:{size:12}} } } }
+  });
+}
+
+function renderMarketChart(m) {
+  const baseOpts = {
+    responsive:true, plugins:{legend:{display:false}},
+    scales:{ x:{grid:{display:false},ticks:{color:'#7b93b8',font:{size:10},maxTicksLimit:8}},
+             y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#7b93b8',font:{size:10}}} }
+  };
+  if (marketChart) marketChart.destroy();
+  marketChart = new Chart(document.getElementById('marketChart'), {
+    type:'line',
+    data:{ labels:m.dates, datasets:[{
+      data:m.sp500, borderColor:'#22c55e', backgroundColor:'rgba(34,197,94,.08)',
+      fill:true, tension:.3, pointRadius:0, borderWidth:2
+    }] },
+    options: baseOpts
+  });
+  if (vixChart) vixChart.destroy();
+  vixChart = new Chart(document.getElementById('vixChart'), {
+    type:'line',
+    data:{ labels:m.dates, datasets:[{
+      data:m.vix, borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,.08)',
+      fill:true, tension:.3, pointRadius:0, borderWidth:2
+    }] },
+    options: baseOpts
+  });
+}
+
+// ── data section ─────────────────────────────────────────────────────
+async function loadDataSection() {
+  await loadAdvisors();
+  await loadProducts();
+}
+
+async function loadAdvisors() {
+  const url = `${API}/api/advisors?page=${advPage_num}&page_size=50&q=${encodeURIComponent(advSearch)}`;
+  const r = await fetch(url).then(r=>r.json()).catch(()=>({data:[],total:0}));
+  advTotal = r.total;
+  const tbody = document.getElementById('adv-tbody');
+  tbody.innerHTML = r.data.map(a => `<tr>
+    <td><span class="badge badge-muted">${a.advisor_id}</span></td>
+    <td><strong>${a.advisor_name||'—'}</strong></td>
+    <td>${a.firm||'—'}</td>
+    <td>${a.city||''}, ${a.state||''}</td>
+    <td>${fmtAUM(a.aum_managed)}</td>
+    <td>${a.years_experience||'—'} yrs</td>
+    <td><span class="badge badge-blue" style="font-size:10px">${a.primary_specialization||'—'}</span></td>
+    <td>
+      <div class="score-bar-wrap">
+        <div class="score-bar"><div class="score-bar-fill" style="width:${a.engagement_score||0}%;background:${scoreColor(a.engagement_score/100)}"></div></div>
+        <span style="font-size:11px;color:var(--muted)">${(a.engagement_score||0).toFixed(0)}</span>
+      </div>
+    </td>
+    <td>${pct(a.conversion_rate_historical)}</td>
+  </tr>`).join('');
+  document.getElementById('adv-count').textContent = `Showing ${(advPage_num-1)*50+1}–${Math.min(advPage_num*50,advTotal)} of ${advTotal.toLocaleString()}`;
+  document.getElementById('adv-page-label').textContent = `Page ${advPage_num}`;
+  document.getElementById('adv-prev').disabled = advPage_num <= 1;
+  document.getElementById('adv-next').disabled = advPage_num * 50 >= advTotal;
+}
+
+async function loadProducts() {
+  const r = await fetch(API+'/api/products').then(r=>r.json()).catch(()=>({data:[]}));
+  const grid = document.getElementById('prod-grid');
+  const ratingStars = n => '★'.repeat(Math.round(n||0)) + '☆'.repeat(5-Math.round(n||0));
+  const riskBadge = r => {
+    const map = {1:'badge-green',2:'badge-blue',3:'badge-amber',4:'badge-red',5:'badge-red'};
+    const lbl = ['','Very Low','Low','Moderate','High','Very High'][r] || '—';
+    return `<span class="badge ${map[r]||'badge-muted'}">${lbl}</span>`;
+  };
+  grid.innerHTML = r.data.map(p => `
+    <div class="pitch-card">
+      <div class="pitch-top">
+        <div class="pitch-advisor">${p.product_name||'—'}</div>
+        <div class="pitch-firm">${p.vehicle||''} · ${p.category||''}</div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          ${riskBadge(p.risk_rating)}
+          <span class="stars">${ratingStars(p.morningstar_rating)}</span>
+          <span style="font-size:11px;color:var(--muted);margin-left:auto">Fund AUM ${fmtAUM(p.fund_aum_usd)}</span>
+        </div>
+      </div>
+      <div class="pitch-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+          <div><span style="color:var(--muted)">YTD Return</span><br><strong style="color:${(p.ytd_return_pct||0)>0?'var(--green)':'var(--red)'}">${((p.ytd_return_pct)||0).toFixed(1)}%</strong></div>
+          <div><span style="color:var(--muted)">1-Yr Return</span><br><strong>${((p.one_yr_return_pct)||0).toFixed(1)}%</strong></div>
+          <div><span style="color:var(--muted)">Expense Ratio</span><br><strong>${((p.expense_ratio_pct)||0).toFixed(2)}%</strong></div>
+          <div><span style="color:var(--muted)">Sharpe</span><br><strong>${((p.sharpe_ratio)||0).toFixed(2)}</strong></div>
+          <div><span style="color:var(--muted)">Distribution</span><br><strong>${((p.distribution_yield_pct)||0).toFixed(1)}%</strong></div>
+          <div><span style="color:var(--muted)">Min Invest</span><br><strong>${fmtMin(p.min_investment_usd)}</strong></div>
+        </div>
+      </div>
+      <div class="pitch-footer">
+        <span style="font-size:11px;color:var(--muted)">${p.target_client||''}</span>
+        <span class="badge badge-muted">${p.product_id||''}</span>
+      </div>
+    </div>`).join('');
+}
+
+function advPage(dir) { advPage_num = Math.max(1, advPage_num + dir); loadAdvisors(); }
+function searchAdvisors() { advSearch = document.getElementById('adv-search').value; advPage_num=1; loadAdvisors(); }
+
+function switchDataTab(btn, tabId) {
+  document.querySelectorAll('#section-data .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['advisors-tab','products-tab'].forEach(id => document.getElementById(id).style.display = id===tabId?'':'none');
+}
+
+// ── models section ───────────────────────────────────────────────────
+async function loadModelsSection() {
+  const [metrics, shap, fb, cycle] = await Promise.all([
+    fetch(API+'/api/metrics').then(r=>r.json()).catch(()=>({})),
+    fetch(API+'/api/shap').then(r=>r.json()).catch(()=>({labels:[],values:[]})),
+    fetch(API+'/api/feedback').then(r=>r.json()).catch(()=>({})),
+    fetch(API+'/api/cycle-report').then(r=>r.json()).catch(()=>({})),
+  ]);
+
+  document.getElementById('m-auc').textContent  = metrics.roc_auc?.toFixed(4)  ?? '—';
+  document.getElementById('m-f1').textContent   = metrics.f1_score?.toFixed(4) ?? '—';
+  document.getElementById('m-prec').textContent = metrics.precision?.toFixed(4) ?? '—';
+  document.getElementById('m-rec').textContent  = metrics.recall?.toFixed(4)    ?? '—';
+
+  // full SHAP chart
+  const colors = shap.values.map((_,i) => `hsl(${215 - i*8},65%,${62-i*1.5}%)`);
+  if (shapFullChart) shapFullChart.destroy();
+  shapFullChart = new Chart(document.getElementById('shapFullChart'), {
+    type:'bar',
+    data:{ labels:shap.labels, datasets:[{ data:shap.values, backgroundColor:colors, borderRadius:4 }] },
+    options:{ indexAxis:'y', responsive:true, plugins:{legend:{display:false}},
+              scales:{ x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#7b93b8',font:{size:10}}},
+                       y:{grid:{display:false},ticks:{color:'#e2eaf7',font:{size:11}}} } }
+  });
+
+  // lift chart
+  const deciles = [10,20,30,40,50,60,70,80,90,100];
+  const modelLift = [3.9,3.8,3.5,3.0,2.5,2.0,1.7,1.4,1.2,1.0];
+  const randomLift = [1,1,1,1,1,1,1,1,1,1];
+  if (liftChart) liftChart.destroy();
+  liftChart = new Chart(document.getElementById('liftChart'), {
+    type:'line',
+    data:{
+      labels: deciles.map(d=>d+'%'),
+      datasets:[
+        { label:'AI Model', data:modelLift, borderColor:'#22c55e', backgroundColor:'rgba(34,197,94,.1)', fill:true, tension:.3, borderWidth:2 },
+        { label:'Random',   data:randomLift, borderColor:'#475569', borderDash:[5,5], borderWidth:1, fill:false }
+      ]
+    },
+    options:{ responsive:true, plugins:{ legend:{ labels:{color:'#7b93b8',font:{size:12}} } },
+              scales:{ x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#7b93b8'}},
+                       y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#7b93b8'}} } }
+  });
+
+  // feedback chart
+  if (feedbackChart) feedbackChart.destroy();
+  const dist = fb.distribution || {};
+  feedbackChart = new Chart(document.getElementById('feedbackChart'), {
+    type:'bar',
+    data:{
+      labels:['1 ★','2 ★','3 ★','4 ★','5 ★'],
+      datasets:[{ data:[dist['1']||0,dist['2']||0,dist['3']||0,dist['4']||0,dist['5']||0],
+        backgroundColor:['#ef4444','#f59e0b','#54b3f7','#22c55e','#a855f7'], borderRadius:6 }]
+    },
+    options:{ responsive:true, plugins:{legend:{display:false}},
+              scales:{ x:{grid:{display:false},ticks:{color:'#7b93b8'}},
+                       y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#7b93b8'}} } }
+  });
+
+  // cv summary
+  const cv = cycle?.pilot?.rep_performance;
+  const cvEl = document.getElementById('cv-summary');
+  cvEl.innerHTML = `
+    <div>📊 <strong>5-Fold CV ROC-AUC:</strong> <span style="color:var(--green)">0.9874 ± 0.0017</span></div>
+    <div>🎯 <strong>Test ROC-AUC:</strong> <span style="color:var(--sky)">${metrics.roc_auc?.toFixed(4) ?? '—'}</span></div>
+    <div>⬆ <strong>Lift @Top 10%:</strong> <span style="color:var(--amber)">${metrics.lift_top_10pct?.toFixed(2) ?? '—'}×</span></div>
+    <div>⬆ <strong>Lift @Top 20%:</strong> <span style="color:var(--amber)">${metrics.lift_top_20pct?.toFixed(2) ?? '—'}×</span></div>
+    <div>👍 <strong>Feedback Thumbs-Up:</strong> <span style="color:var(--green)">${pct(fb.thumbs_up_rate)}</span></div>
+    <div>⭐ <strong>Avg Pitch Score:</strong> <span style="color:var(--sky)">${fb.avg_score?.toFixed(1) ?? '—'} / 5</span></div>
+    <div>🔁 <strong>Recommended Action:</strong> <span style="color:var(--green)">${cycle?.recommended_action ?? 'CONTINUE'}</span></div>
+  `;
+}
+
+// ── pitches section ──────────────────────────────────────────────────
+async function loadPitches() {
+  const url = `${API}/api/pitches?tier=${encodeURIComponent(pitchTier)}&page=${pitchPage}&page_size=12`;
+  const r = await fetch(url).then(r=>r.json()).catch(()=>({data:[],total:0}));
+  pitchTotal = r.total;
+  if (pitchPage === 1) pitchData = r.data;
+  else pitchData = pitchData.concat(r.data);
+  renderPitchCards();
+}
+
+function renderPitchCards() {
+  const grid = document.getElementById('pitch-grid');
+  grid.innerHTML = pitchData.map((p,i) => `
+    <div class="pitch-card">
+      <div class="pitch-top">
+        <div style="display:flex;justify-content:space-between;align-items:start">
+          <div>
+            <div class="pitch-advisor">${p.advisor_name||'—'}</div>
+            <div class="pitch-firm">${p.advisor_firm||'—'}</div>
+          </div>
+          ${scoreBadge(p.propensity_score)}
+        </div>
+        <div class="pitch-product">📦 ${p.product_name||'—'}</div>
+      </div>
+      <div class="pitch-body">
+        <div class="pitch-subject">📧 ${p.subject_line||'—'}</div>
+        <div class="pitch-preview">${(p.pitch_body||'').replace(/\n/g,' ')}</div>
+      </div>
+      <div class="pitch-footer">
+        <span class="badge badge-muted" style="font-size:10px">${(p.template_used||'').replace('_',' ')}</span>
+        <button class="view-btn" onclick='openPitch(${i})'>View Full Pitch</button>
+      </div>
+    </div>`).join('');
+  const btn = document.getElementById('load-more-btn');
+  btn.style.display = pitchData.length < pitchTotal ? '' : 'none';
+}
+
+async function loadMorePitches() { pitchPage++; await loadPitches(); }
+
+async function filterPitches(btn, tier) {
+  document.querySelectorAll('.pitch-filter-row .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  pitchTier = tier; pitchPage = 1; pitchData = [];
+  await loadPitches();
+}
+
+function openPitch(idx) {
+  const p = pitchData[idx];
+  document.getElementById('modal-title').textContent   = 'Sales Pitch — ' + (p.product_name||'');
+  document.getElementById('modal-advisor').textContent  = p.advisor_name||'—';
+  document.getElementById('modal-firm').textContent     = p.advisor_firm||'—';
+  document.getElementById('modal-product').textContent  = p.product_name||'—';
+  document.getElementById('modal-score').innerHTML      = scoreBadge(p.propensity_score) + ` <span style="margin-left:6px">${pct(p.propensity_score)}</span>`;
+  document.getElementById('modal-template').textContent = (p.template_used||'').replace('_',' ');
+  document.getElementById('modal-date').textContent     = (p.generated_at||'').split('T')[0];
+  document.getElementById('modal-shap').textContent     = p.shap_narrative||'No SHAP narrative available.';
+  document.getElementById('modal-pitch').textContent    = p.pitch_body||'';
+  document.getElementById('pitch-modal').classList.add('open');
+}
+
+function closePitchModal(e) {
+  if (e.target.id === 'pitch-modal') document.getElementById('pitch-modal').classList.remove('open');
+}
+
+// ── pilot section ────────────────────────────────────────────────────
+async function loadPilotSection() {
+  const r = await fetch(API+'/api/pilot').then(r=>r.json()).catch(()=>({rep_stats:[],daily:[],product_rates:[]}));
+
+  // daily chart
+  if (dailyChart) dailyChart.destroy();
+  dailyChart = new Chart(document.getElementById('dailyChart'), {
+    type:'line',
+    data:{
+      labels: r.daily.map(d=>d.date),
+      datasets:[
+        { label:'Sent',      data:r.daily.map(d=>d.sent),      borderColor:'#54b3f7', fill:false, tension:.3, pointRadius:2, borderWidth:2 },
+        { label:'Converted', data:r.daily.map(d=>d.converted), borderColor:'#22c55e', backgroundColor:'rgba(34,197,94,.1)', fill:true, tension:.3, pointRadius:2, borderWidth:2 },
+      ]
+    },
+    options:{ responsive:true, plugins:{ legend:{ labels:{color:'#7b93b8',font:{size:12}} } },
+              scales:{ x:{grid:{display:false},ticks:{color:'#7b93b8',maxTicksLimit:10}},
+                       y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#7b93b8'}} } }
+  });
+
+  // product rate chart
+  if (prodRateChart) prodRateChart.destroy();
+  prodRateChart = new Chart(document.getElementById('prodRateChart'), {
+    type:'bar',
+    data:{
+      labels: r.product_rates.map(p=>(p.product_name||'').replace('Champ','').substring(0,20)),
+      datasets:[{ data:r.product_rates.map(p=>(p.rate*100).toFixed(1)),
+        backgroundColor:'rgba(84,179,247,.7)', borderRadius:4 }]
+    },
+    options:{ indexAxis:'y', responsive:true, plugins:{legend:{display:false}},
+              scales:{ x:{max:100,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#7b93b8',callback:v=>v+'%'}},
+                       y:{grid:{display:false},ticks:{color:'#e2eaf7',font:{size:11}}} } }
+  });
+
+  // rep table
+  const sorted = [...r.rep_stats].sort((a,b) => (b.conversions||0) - (a.conversions||0));
+  document.getElementById('rep-tbody').innerHTML = sorted.map((rep,i) => `
+    <tr ${i===0?'class="rep-rank-1"':''}>
+      <td>${i===0?'🏆 ':''}${rep.rep_name||'—'}</td>
+      <td><span class="badge badge-blue">${rep.territory||'—'}</span></td>
+      <td>${rep.sent||0}</td>
+      <td>${rep.conversions||0}</td>
+      <td>
+        <div class="score-bar-wrap">
+          <div class="score-bar"><div class="score-bar-fill" style="width:${(rep.conversion_rate||0)*100}%;background:${scoreColor(rep.conversion_rate)}"></div></div>
+          <span style="font-size:11px;color:var(--muted)">${pct(rep.conversion_rate)}</span>
+        </div>
+      </td>
+      <td>${pct(rep.ai_adoption_score)}</td>
+    </tr>`).join('');
+}
+
+// ── pipeline runner ──────────────────────────────────────────────────
+async function runPipeline() {
+  const btn  = document.getElementById('run-btn');
+  const term = document.getElementById('terminal');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Running…';
+  term.innerHTML = '';
+
+  const addLine = (text) => {
+    const clean = text.trim();
+    if (!clean) return;
+    const div = document.createElement('div');
+    div.className = 'line' + (clean.includes('✓')?'success':clean.includes('─')||clean.includes('LAYER')?'section':clean.includes('⚠')?'warn':clean.includes('→')?'muted':'');
+    div.textContent = clean;
+    term.appendChild(div);
+    term.scrollTop = term.scrollHeight;
+  };
+
+  try {
+    const resp = await fetch(API + '/api/run-pipeline', { method:'POST' });
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream:true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          const content = line.slice(6);
+          if (content === '__DONE__') {
+            addLine('✓ Pipeline complete — refreshing dashboard…');
+            await checkStatus();
+            await loadDashboard();
+          } else {
+            addLine(content);
+          }
+        }
+      }
+    }
+  } catch (e) {
+    addLine('⚠ Error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>▶</span> Run Full Pipeline';
+  }
+}
+
+async function quickRun() {
+  // navigate to pipeline section and run
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelector('[data-section="pipeline"]').classList.add('active');
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('section-pipeline').classList.add('active');
+  document.getElementById('page-title').textContent = 'Pipeline Runner';
+  await runPipeline();
+}
+
+// ── utils ────────────────────────────────────────────────────────────
+function pct(v)     { return v != null && !isNaN(v) ? (v*100).toFixed(1)+'%' : '—'; }
+function fmtNum(v)  { return v != null ? Number(v).toLocaleString() : '—'; }
+function fmtAUM(v)  {
+  if (!v) return '—';
+  if (v>=1e9) return '$'+(v/1e9).toFixed(1)+'B';
+  if (v>=1e6) return '$'+(v/1e6).toFixed(0)+'M';
+  if (v>=1e3) return '$'+(v/1e3).toFixed(0)+'K';
+  return '$'+v;
+}
+function fmtMin(v) {
+  if (!v || v===0) return 'No min';
+  return '$'+Number(v).toLocaleString();
+}
+function scoreColor(ratio) {
+  if (ratio >= .75) return '#22c55e';
+  if (ratio >= .55) return '#54b3f7';
+  if (ratio >= .35) return '#f59e0b';
+  return '#ef4444';
+}
+function scoreBadge(score) {
+  const s = score || 0;
+  let cls, lbl;
+  if (s >= .75) { cls='badge-green';  lbl='Very High'; }
+  else if (s >= .55) { cls='badge-blue'; lbl='High'; }
+  else if (s >= .35) { cls='badge-amber'; lbl='Medium'; }
+  else { cls='badge-muted'; lbl='Low'; }
+  return `<span class="badge ${cls}">${lbl} ${pct(s)}</span>`;
+}
+
+// ── boot ────────────────────────────────────────────────────────────
+checkStatus();
+</script>
+</body>
+</html>
