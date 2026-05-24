@@ -221,18 +221,18 @@ tbody td { padding: 10px 16px; font-size: 13px; white-space: nowrap; }
       <span class="nav-icon">📊</span> Dashboard
     </div>
 
-    <div class="nav-section">Layers</div>
+    <div class="nav-section">Intelligence</div>
     <div class="nav-item" data-section="data">
-      <span class="nav-icon">🗄️</span> L2 — Data
+      <span class="nav-icon">🗄️</span> Advisor Intelligence
     </div>
     <div class="nav-item" data-section="models">
-      <span class="nav-icon">🧠</span> L3 — Models
+      <span class="nav-icon">🧠</span> Propensity Engine
     </div>
     <div class="nav-item" data-section="pitches">
-      <span class="nav-icon">✉️</span> L4 — Pitches
+      <span class="nav-icon">✉️</span> Pitch Studio
     </div>
     <div class="nav-item" data-section="pilot">
-      <span class="nav-icon">🚀</span> L5 — Pilot
+      <span class="nav-icon">🚀</span> Sales Performance
     </div>
 
     <div class="nav-section">Control</div>
@@ -470,9 +470,20 @@ let pitchTier = '', pitchPage = 1, pitchData = [], pitchTotal = 0;
 
 // ── nav ─────────────────────────────────────────────────────────────
 const PAGE_TITLES = {
-  dashboard:'Dashboard', data:'L2 — Data Acquisition',
-  models:'L3 — ML Models & Interpretability', pitches:'L4 — AI Pitches & Salesforce',
-  pilot:'L5 — Pilot & Continuous Improvement', pipeline:'Pipeline Runner'
+  dashboard : 'Dashboard',
+  data      : 'Advisor Intelligence',
+  models    : 'Propensity Engine',
+  pitches   : 'Pitch Studio',
+  pilot     : 'Sales Performance',
+  pipeline  : 'Pipeline Runner',
+};
+const PAGE_SUBS = {
+  dashboard : 'AI-Powered Financial Advisor Engagement',
+  data      : 'Advisor profiles, product catalogue & sales history',
+  models    : 'XGBoost propensity scoring · SHAP interpretability · model metrics',
+  pitches   : 'AI-generated, persona-aware email pitches powered by SHAP insights',
+  pilot     : '10-rep pilot simulation · conversion analytics · rep leaderboard',
+  pipeline  : 'Run the full 5-layer intelligence pipeline end-to-end',
 };
 document.querySelectorAll('.nav-item').forEach(el => {
   el.addEventListener('click', () => {
@@ -482,6 +493,7 @@ document.querySelectorAll('.nav-item').forEach(el => {
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
     document.getElementById('section-' + sec).classList.add('active');
     document.getElementById('page-title').textContent = PAGE_TITLES[sec] || sec;
+    document.getElementById('page-sub').textContent   = PAGE_SUBS[sec]   || '';
     onSectionActivate(sec);
   });
 });
@@ -921,7 +933,8 @@ async function quickRun() {
   document.querySelector('[data-section="pipeline"]').classList.add('active');
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.getElementById('section-pipeline').classList.add('active');
-  document.getElementById('page-title').textContent = 'Pipeline Runner';
+  document.getElementById('page-title').textContent = PAGE_TITLES['pipeline'];
+  document.getElementById('page-sub').textContent   = PAGE_SUBS['pipeline'];
   await runPipeline();
 }
 
