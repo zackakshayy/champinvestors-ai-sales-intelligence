@@ -187,12 +187,17 @@ async def pilot():
 
     rep_stats = (
         df.groupby(["rep_id", "rep_name", "territory"])
-        .agg(sent=("pitch_sent","sum"), converted=("converted","sum"))
+        .agg(
+            sent=("pitch_sent","sum"),
+            conversions=("converted","sum"),
+            ai_adoption_score=("ai_adoption_score","mean"),
+        )
         .reset_index()
     )
     rep_stats["conversion_rate"] = (
-        rep_stats["converted"] / rep_stats["sent"].clip(lower=1)
+        rep_stats["conversions"] / rep_stats["sent"].clip(lower=1)
     ).round(3)
+    rep_stats["ai_adoption_score"] = rep_stats["ai_adoption_score"].round(3)
 
     daily = (
         df.groupby("date")
