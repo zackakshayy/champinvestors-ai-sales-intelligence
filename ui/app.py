@@ -236,6 +236,22 @@ async def feedback():
         "total"         : len(df),
     }
 
+@app.get("/api/agent")
+async def agent(limit: int = 12):
+    f = DATA_DIR / "output" / "reports" / "agent_decisions.json"
+    if not f.exists():
+        return {"summary": {}, "decisions": []}
+    data = json.loads(f.read_text())
+    decisions = data.get("decisions", [])
+    # return a focused set of full traces for the UI
+    return {
+        "summary": _safe_json(data.get("summary", {})),
+        "decisions": _safe_json(decisions[:limit]),
+        "followups": _safe_json(data.get("followups", [])[:20]),
+        "escalations": _safe_json(data.get("escalations", [])[:20]),
+        "total_decisions": len(decisions),
+    }
+
 @app.get("/api/market")
 async def market():
     df = _csv(DATA_DIR / "input" / "raw" / "market" / "market_data.csv")

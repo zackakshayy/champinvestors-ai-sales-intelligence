@@ -25,7 +25,7 @@ from src.layer3_models import (
     FeatureEngineer, PropensityModel,
     ProductRecommendationModel, ModelInterpretability, ModelMetricsReporter,
 )
-from src.layer4_agent import PitchGenerator, SalesforceClient, FeedbackHandler
+from src.layer4_agent import PitchGenerator, SalesforceClient, FeedbackHandler, SalesAgent, AgentContext
 from src.layer5_improvement import PilotRunner, FeedbackLoopAnalyzer, ModelRetrainer
 
 from loguru import logger
@@ -186,29 +186,72 @@ def run_pipeline():
     # ─────────────────────────────────────────────────────────
     #  LAYER 4 — AI AGENT & SALESFORCE INTEGRATION
     # ─────────────────────────────────────────────────────────
-    print_section("LAYER 4 — AI AGENT & SALESFORCE INTEGRATION")
+    print_section("LAYER 4 — AGENTIC AI & SALESFORCE INTEGRATION")
 
-    print_info("Initialising pitch generation engine (mock LLM mode)...")
+    print_info("Initialising pitch generation engine + Salesforce client...")
     pitcher = PitchGenerator(cfg.get_section("llm"))
-    pitches = pitcher.batch_generate(
-        recommendations, generator.advisors_df, generator.products_df, explanations
-    )
-    pitch_path = pitcher.save_pitches(pitches, paths_cfg["pitches"])
-    print_success(f"Generated {len(pitches)} personalised sales pitches → {pitch_path}")
-
-    if pitches:
-        sample = pitches[0]
-        console.print(f"\n[bold yellow]  Sample Pitch Preview:[/bold yellow]")
-        console.print(f"  [cyan]To:[/cyan] {sample['advisor_name']} @ {sample['advisor_firm']}")
-        console.print(f"  [cyan]Product:[/cyan] {sample['product_name']}")
-        console.print(f"  [cyan]Subject:[/cyan] {sample['subject_line']}")
-        console.print(f"  [cyan]Propensity:[/cyan] {sample['propensity_score']:.1%}")
-        console.print(f"  [dim]{sample['pitch_body'][:300]}...[/dim]")
-
-    print_info("Pushing pitches to Salesforce (mock)...")
     sf = SalesforceClient(cfg.get_section("salesforce"))
-    sf_result = sf.push_batch_pitches(pitches)
-    print_success(f"Salesforce: {sf_result['pushed']} leads created, {sf_result['failed']} failed")
+
+    # Build the explanation lookup the agent's tools will read
+    explanations_by_pair = {(e["advisor_id"], e["product_id"]): e for e in explanations}
+
+    print_info("Dispatching autonomous Sales Agent (perceive → reason → decide → act → reflect)...")
+    agent_ctx = AgentContext(
+        advisors=generator.advisors_df,
+        products=generator.products_df,
+        recommendations=recommendations,
+        scored_pairs=scored_pairs,
+        explanations_by_pair=explanations_by_pair,
+        sales_history=generator.sales_history_df,
+        pitcher=pitcher,
+        salesforce=sf,
+    )
+    agent = SalesAgent(
+        agent_ctx,
+        use_mock=cfg.get("llm.use_mock", True),
+        model=cfg.get("llm.model", "claude-sonnet-4-6"),
+    )
+    agent.run_batch()
+    agent_summary = agent.summary()
+    agent.save(paths_cfg["reports"])
+
+    a_table = Table(title="Autonomous Agent — Decision Breakdown", show_header=True)
+    a_table.add_column("Action", style="cyan")
+    a_table.add_column("Count", justify="right", style="green")
+    for act, cnt in agent_summary["action_breakdown"].items():
+        a_table.add_row(act, str(cnt))
+    console.print(a_table)
+    print_success(
+        f"Agent reasoner: {agent_summary['reasoner']} | "
+        f"{agent_summary['total_tool_calls']:,} tool calls "
+        f"({agent_summary['avg_tool_calls_per_advisor']}/advisor) | "
+        f"{agent_summary['escalations']} escalations, {agent_summary['followups_scheduled']} follow-ups"
+    )
+
+    # Pitches the agent autonomously chose to generate
+    pitches = agent.generated_pitches
+    pitch_path = pitcher.save_pitches(pitches, paths_cfg["pitches"])
+    print_success(f"Agent generated {len(pitches)} personalised pitches → {pitch_path}")
+
+    if agent.decisions:
+        sample_dec = next((d for d in agent.decisions if d["final_action"] in ("PITCH", "FOLLOW_UP")), agent.decisions[0])
+        console.print(f"\n[bold yellow]  Sample Agent Decision Trace — {sample_dec['advisor_name']}:[/bold yellow]")
+        for st in sample_dec["steps"]:
+            ph = st.get("phase")
+            if ph == "PERCEIVE":
+                console.print(f"  [cyan]PERCEIVE[/cyan] {st['observation']}")
+            elif ph == "REASON":
+                console.print(f"  [magenta]REASON[/magenta]   {st['thought']}")
+            elif ph == "DECIDE":
+                console.print(f"  [bold green]DECIDE[/bold green]   {st['action']} → {st.get('product_name','-')} :: {st['rationale']}")
+            elif ph == "ACT":
+                console.print(f"  [yellow]ACT[/yellow]      tool={st['tool']}")
+            elif ph == "REFLECT":
+                console.print(f"  [blue]REFLECT[/blue]  {st.get('outcome','')} → {st.get('next_action','')}")
+
+    sf_result = {"pushed": sum(1 for d in agent.decisions if "push_to_salesforce" in d["tools_called"]),
+                 "failed": 0}
+    print_success(f"Salesforce: {sf_result['pushed']} leads created by agent, {sf_result['failed']} failed")
 
     print_info("Simulating advisor feedback capture...")
     feedback_handler = FeedbackHandler(

@@ -135,6 +135,16 @@ tbody td { padding: 10px 16px; font-size: 13px; white-space: nowrap; }
 .filter-btn:hover  { border-color: var(--blue); color: var(--sky); }
 .filter-btn.active { background: rgba(46,134,222,.18); border-color: var(--sky); color: var(--sky); }
 .pitch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px,1fr)); gap: 18px; }
+/* ── agent trace cards ── */
+.trace-card { background: var(--navy); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
+.trace-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); background: rgba(46,134,222,.05); }
+.trace-steps { padding: 10px 16px; }
+.trace-step { display: flex; gap: 12px; padding: 6px 0; font-size: 12.5px; line-height: 1.5; border-bottom: 1px dashed rgba(255,255,255,.04); }
+.trace-step:last-child { border-bottom: none; }
+.trace-phase { flex-shrink: 0; width: 96px; font-weight: 700; font-size: 11px; letter-spacing: .5px; }
+.trace-body { color: var(--text); opacity: .9; }
+.trace-body code { background: rgba(245,158,11,.1); padding: 1px 6px; border-radius: 4px; font-size: 11.5px; }
+
 .pitch-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; transition: border-color .15s; }
 .pitch-card:hover { border-color: var(--blue); }
 .pitch-top { padding: 16px 18px 14px; border-bottom: 1px solid var(--border); }
@@ -227,6 +237,9 @@ tbody td { padding: 10px 16px; font-size: 13px; white-space: nowrap; }
     </div>
     <div class="nav-item" data-section="models">
       <span class="nav-icon">🧠</span> Propensity Engine
+    </div>
+    <div class="nav-item" data-section="agent">
+      <span class="nav-icon">🤖</span> AI Agent
     </div>
     <div class="nav-item" data-section="pitches">
       <span class="nav-icon">✉️</span> Pitch Studio
@@ -375,6 +388,28 @@ tbody td { padding: 10px 16px; font-size: 13px; white-space: nowrap; }
       </div>
     </div><!-- /models -->
 
+    <!-- ══════════════ AI AGENT ══════════════ -->
+    <div id="section-agent" class="section">
+      <div class="metric-row" id="agent-metric-row">
+        <div class="metric-card"><div class="metric-num" id="ag-advisors">—</div><div class="metric-lbl">Advisors Handled</div></div>
+        <div class="metric-card"><div class="metric-num" id="ag-tools">—</div><div class="metric-lbl">Autonomous Tool Calls</div></div>
+        <div class="metric-card"><div class="metric-num" id="ag-followups">—</div><div class="metric-lbl">Follow-ups Scheduled</div></div>
+        <div class="metric-card"><div class="metric-num" id="ag-escalations">—</div><div class="metric-lbl">Human Escalations</div></div>
+      </div>
+
+      <div class="chart-grid-3">
+        <div class="chart-card">
+          <div class="chart-title">🤖 Agent Decision Traces <span>perceive → reason → decide → act → reflect</span></div>
+          <div id="agent-traces"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">⚖️ Autonomous Action Mix</div>
+          <div class="chart-wrap"><canvas id="agentActionChart" height="220"></canvas></div>
+          <div id="agent-autonomy-note" style="font-size:11px;color:var(--muted);margin-top:14px;line-height:1.6"></div>
+        </div>
+      </div>
+    </div><!-- /agent -->
+
     <!-- ══════════════ PITCHES ══════════════ -->
     <div id="section-pitches" class="section">
       <div class="pitch-filter-row">
@@ -391,11 +426,11 @@ tbody td { padding: 10px 16px; font-size: 13px; white-space: nowrap; }
     <div id="section-pilot" class="section">
       <div class="chart-grid">
         <div class="chart-card">
-          <div class="chart-title">📅 Daily Pitches Sent vs Conversions</div>
+          <div class="chart-title"> Daily Pitches Sent vs Conversions</div>
           <div class="chart-wrap"><canvas id="dailyChart" height="200"></canvas></div>
         </div>
         <div class="chart-card">
-          <div class="chart-title">🏆 Conversion Rate by Product (Top 8)</div>
+          <div class="chart-title"> Conversion Rate by Product (Top 8)</div>
           <div class="chart-wrap"><canvas id="prodRateChart" height="200"></canvas></div>
         </div>
       </div>
@@ -464,7 +499,7 @@ tbody td { padding: 10px 16px; font-size: 13px; white-space: nowrap; }
 <!-- ═══════════════════════════════ JAVASCRIPT ═════════════════════════════════ -->
 <script>
 const API = '';  // same origin
-let shapChart, tierChart, marketChart, vixChart, shapFullChart, liftChart, feedbackChart, dailyChart, prodRateChart;
+let shapChart, tierChart, marketChart, vixChart, shapFullChart, liftChart, feedbackChart, dailyChart, prodRateChart, agentActionChart;
 let advPage_num = 1, advSearch = '', advTotal = 0;
 let pitchTier = '', pitchPage = 1, pitchData = [], pitchTotal = 0;
 
@@ -473,6 +508,7 @@ const PAGE_TITLES = {
   dashboard : 'Dashboard',
   data      : 'Advisor Intelligence',
   models    : 'Propensity Engine',
+  agent     : 'AI Agent',
   pitches   : 'Pitch Studio',
   pilot     : 'Sales Performance',
   pipeline  : 'Pipeline Runner',
@@ -481,6 +517,7 @@ const PAGE_SUBS = {
   dashboard : 'AI-Powered Financial Advisor Engagement',
   data      : 'Advisor profiles, product catalogue & sales history',
   models    : 'XGBoost propensity scoring · SHAP interpretability · model metrics',
+  agent     : 'Autonomous agent — perceive → reason → decide → act → reflect, with real tool use',
   pitches   : 'AI-generated, persona-aware email pitches powered by SHAP insights',
   pilot     : '10-rep pilot simulation · conversion analytics · rep leaderboard',
   pipeline  : 'Run the full 5-layer intelligence pipeline end-to-end',
@@ -501,6 +538,7 @@ document.querySelectorAll('.nav-item').forEach(el => {
 async function onSectionActivate(sec) {
   if (sec === 'data')     loadDataSection();
   if (sec === 'models')   loadModelsSection();
+  if (sec === 'agent')    loadAgentSection();
   if (sec === 'pitches')  { pitchPage=1; pitchData=[]; await loadPitches(); }
   if (sec === 'pilot')    loadPilotSection();
 }
@@ -826,6 +864,70 @@ function closePitchModal(e) {
 }
 
 // ── pilot section ────────────────────────────────────────────────────
+// ── agent section ────────────────────────────────────────────────────
+const ACTION_COLORS = { PITCH:'#22c55e', FOLLOW_UP:'#54b3f7', DEFER:'#f59e0b', ESCALATE:'#ef4444' };
+const PHASE_META = {
+  PERCEIVE: { icon:'👁️', color:'#54b3f7', label:'PERCEIVE' },
+  REASON:   { icon:'🧠', color:'#a855f7', label:'REASON' },
+  DECIDE:   { icon:'✅', color:'#22c55e', label:'DECIDE' },
+  ACT:      { icon:'⚡', color:'#f59e0b', label:'ACT' },
+  REFLECT:  { icon:'🔁', color:'#54b3f7', label:'REFLECT' },
+};
+
+async function loadAgentSection() {
+  const r = await fetch(API+'/api/agent?limit=10').then(r=>r.json()).catch(()=>({summary:{},decisions:[]}));
+  const s = r.summary || {};
+
+  document.getElementById('ag-advisors').textContent   = fmtNum(s.advisors_processed);
+  document.getElementById('ag-tools').textContent      = fmtNum(s.total_tool_calls);
+  document.getElementById('ag-followups').textContent  = fmtNum(s.followups_scheduled);
+  document.getElementById('ag-escalations').textContent= fmtNum(s.escalations);
+
+  // action mix chart
+  const ab = s.action_breakdown || {};
+  const labels = Object.keys(ab);
+  if (agentActionChart) agentActionChart.destroy();
+  agentActionChart = new Chart(document.getElementById('agentActionChart'), {
+    type:'doughnut',
+    data:{ labels, datasets:[{ data:labels.map(l=>ab[l]),
+      backgroundColor:labels.map(l=>ACTION_COLORS[l]||'#475569'), borderColor:'#162040', borderWidth:2 }] },
+    options:{ responsive:true, plugins:{ legend:{ position:'bottom', labels:{color:'#7b93b8',font:{size:12}} } } }
+  });
+  document.getElementById('agent-autonomy-note').textContent = s.autonomy_note || '';
+
+  // decision traces
+  const wrap = document.getElementById('agent-traces');
+  wrap.innerHTML = (r.decisions||[]).map(d => {
+    const badge = `<span class="badge" style="background:${hexA(ACTION_COLORS[d.final_action]||'#475569',.18)};color:${ACTION_COLORS[d.final_action]||'#94a3b8'}">${d.final_action}</span>`;
+    const steps = (d.steps||[]).map(st => {
+      const m = PHASE_META[st.phase] || { icon:'•', color:'#94a3b8', label:st.phase };
+      let body = '';
+      if (st.phase==='PERCEIVE') body = st.observation;
+      else if (st.phase==='REASON') body = st.thought;
+      else if (st.phase==='DECIDE') body = `<strong style="color:${m.color}">${st.action}</strong> → ${st.product_name||'—'} · <span style="color:var(--muted)">${st.rationale}</span>`;
+      else if (st.phase==='ACT') body = `<code style="color:#f59e0b">${st.tool}()</code>`;
+      else if (st.phase==='REFLECT') body = `${st.outcome||''} <span style="color:var(--muted)">→ ${st.next_action||''}</span>`;
+      return `<div class="trace-step">
+        <span class="trace-phase" style="color:${m.color}">${m.icon} ${m.label}</span>
+        <span class="trace-body">${body}</span>
+      </div>`;
+    }).join('');
+    return `<div class="trace-card">
+      <div class="trace-head">
+        <div><strong>${d.advisor_name||'—'}</strong> <span style="color:var(--muted);font-size:12px">· ${d.firm||''}</span></div>
+        <div>${badge} <span class="badge badge-muted">${d.n_tool_calls} tools</span></div>
+      </div>
+      <div class="trace-steps">${steps}</div>
+    </div>`;
+  }).join('');
+}
+
+function hexA(hex, a) {
+  const h = (hex||'#475569').replace('#','');
+  const r=parseInt(h.substring(0,2),16), g=parseInt(h.substring(2,4),16), b=parseInt(h.substring(4,6),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
 async function loadPilotSection() {
   const r = await fetch(API+'/api/pilot').then(r=>r.json()).catch(()=>({rep_stats:[],daily:[],product_rates:[]}));
 
@@ -863,7 +965,7 @@ async function loadPilotSection() {
   const sorted = [...r.rep_stats].sort((a,b) => (b.conversions||0) - (a.conversions||0));
   document.getElementById('rep-tbody').innerHTML = sorted.map((rep,i) => `
     <tr ${i===0?'class="rep-rank-1"':''}>
-      <td>${i===0?'🏆 ':''}${rep.rep_name||'—'}</td>
+      <td>${i===0?' ':''}${rep.rep_name||'—'}</td>
       <td><span class="badge badge-blue">${rep.territory||'—'}</span></td>
       <td>${rep.sent||0}</td>
       <td>${rep.conversions||0}</td>

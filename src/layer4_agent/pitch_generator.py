@@ -143,7 +143,7 @@ class PitchGenerator:
 
 I'm reaching out from ChampInvestors because our AI-driven model flagged a strong alignment between your practice at {v['advisor_firm']} and our {v['product_name']}.
 
-Given your focus on {v['specialization'].lower()} and {self._fmt_aum(v.get('aum', 0) or 0)} in AUM, the numbers are compelling: {v['product_name']} delivered {v['ytd_return']:.1f}% YTD with a Sharpe ratio of {v['sharpe_ratio']}, a {v['morningstar_stars']}-star Morningstar rating, and an expense ratio of just {v['expense_ratio']:.2f}%. {v['shap_drivers'].split(chr(10))[0] if v['shap_drivers'] else ''}
+Given your focus on {v['specialization'].lower()} and {v['aum']} in AUM, the numbers are compelling: {v['product_name']} delivered {v['ytd_return']:.1f}% YTD with a Sharpe ratio of {v['sharpe_ratio']}, a {v['morningstar_stars']}-star Morningstar rating, and an expense ratio of just {v['expense_ratio']:.2f}%. {v['shap_drivers'].split(chr(10))[0] if v['shap_drivers'] else ''}
 
 Our model gives this pairing a {v['propensity_score']:.0%} conversion probability based on your historical activity. I'd love to walk you through the product brief in a 20-minute call — your clients at the {v['risk_rating']}/5 risk tier would likely find this a natural addition.
 

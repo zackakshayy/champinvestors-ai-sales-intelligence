@@ -517,8 +517,14 @@ class SyntheticDataGenerator:
         n = len(dates)
         sp500_returns = np.random.normal(0.0004, 0.011, n)
         bond_returns = np.random.normal(0.0001, 0.003, n)
-        vix = 15 + np.cumsum(np.random.normal(0, 0.3, n))
-        vix = np.clip(vix, 12, 65)
+        # Mean-reverting (Ornstein-Uhlenbeck) process so VIX hovers around a
+        # realistic level (~17) with occasional spikes, instead of a driftless
+        # random walk that collapses onto the clip floor and flatlines.
+        vix = np.empty(n)
+        vix[0] = 16.0
+        for _t in range(1, n):
+            vix[_t] = vix[_t - 1] + 0.15 * (17.0 - vix[_t - 1]) + np.random.normal(0, 0.8)
+        vix = np.clip(vix, 11, 65)
         fed_rate = np.ones(n) * 5.25 + np.cumsum(np.random.normal(0, 0.002, n))
         fed_rate = np.clip(fed_rate, 4.25, 5.50)
 

@@ -295,55 +295,42 @@ function metaRow(label, value) {
 // ══════════════════════════════════════════════════════════════════════
 function buildTOC() {
   const entries = [
-    [1, "1.   Executive Summary",                                    3 ],
-    [1, "2.   Problem Statement",                                    4 ],
-    [2, "     2.1  Business Context",                               4 ],
-    [2, "     2.2  Pain Points",                                    4 ],
-    [2, "     2.3  Opportunity",                                    5 ],
-    [1, "3.   Goals and Success Metrics",                           5 ],
-    [2, "     3.1  Business Goals",                                 5 ],
-    [2, "     3.2  Key Performance Indicators",                     5 ],
-    [1, "4.   Solution Overview",                                   6 ],
-    [2, "     4.1  Architecture: 5-Layer AI Sales Intelligence Loop", 6 ],
-    [2, "     4.2  Iterative Sprint Cycles",                        7 ],
-    [1, "5.   Detailed Functional Requirements",                    8 ],
-    [2, "     5.1  Layer 1 — Foundations & Architecture",           8 ],
-    [2, "     5.2  Layer 2 — Data Acquisition",                     8 ],
-    [2, "     5.3  Layer 3 — ML Models & Interpretability",         9 ],
-    [2, "     5.4  Layer 4 — AI Agent & Salesforce Integration",   10 ],
-    [2, "     5.5  Layer 5 — Continuous Improvement",              11 ],
-    [1, "6.   Non-Functional Requirements",                        12 ],
-    [2, "     6.1  Performance",                                   12 ],
-    [2, "     6.2  Scalability",                                   12 ],
-    [2, "     6.3  Security",                                      12 ],
-    [2, "     6.4  Reliability",                                   13 ],
-    [2, "     6.5  Maintainability",                               13 ],
-    [2, "     6.6  Compliance & Privacy",                          13 ],
-    [1, "7.   System Architecture",                                14 ],
-    [2, "     7.1  Technology Stack",                              14 ],
-    [2, "     7.2  End-to-End Data Flow",                          14 ],
-    [2, "     7.3  Dashboard UI Sections",                         15 ],
-    [1, "8.   User Stories",                                       16 ],
-    [2, "     8.1  Epic 1 — Sales Representative",                 16 ],
-    [2, "     8.2  Epic 2 — Sales Manager",                        16 ],
-    [2, "     8.3  Epic 3 — Data Scientist",                       17 ],
-    [2, "     8.4  Epic 4 — Compliance Officer",                   17 ],
-    [1, "9.   Risks and Mitigations",                              18 ],
-    [1, "10.  Dependencies and Integrations",                      19 ],
-    [2, "     10.1  External Dependencies",                        19 ],
-    [2, "     10.2  Internal Dependencies",                        19 ],
-    [1, "11.  Open Questions and Decisions",                       20 ],
-    [1, "12.  Product Roadmap",                                    21 ],
-    [1, "13.  Appendix",                                           22 ],
-    [2, "     Appendix A — Glossary",                              22 ],
-    [2, "     Appendix B — Module Reference",                      23 ],
+    [1, "Team & Contributions",                                     3 ],
+    [0, "PART A — Product & Technical Specification",               4 ],
+    [1, "1.   Executive Summary",                                    4 ],
+    [1, "2.   Problem Statement",                                    5 ],
+    [1, "3.   Goals and Success Metrics",                            6 ],
+    [1, "4.   Solution Overview",                                    7 ],
+    [1, "5.   Detailed Functional Requirements",                     9 ],
+    [1, "6.   Non-Functional Requirements",                         12 ],
+    [1, "7.   System Architecture",                                 14 ],
+    [1, "8.   User Stories",                                        16 ],
+    [1, "9.   Risks and Mitigations",                               18 ],
+    [1, "10.  Dependencies and Integrations",                       19 ],
+    [1, "11.  Open Questions and Decisions",                        20 ],
+    [1, "12.  Product Roadmap",                                     21 ],
+    [0, "PART B — Product Strategy, GTM & Responsible AI",          22 ],
+    [1, "13.  Business Model & Value Proposition",                  23 ],
+    [1, "14.  User Personas",                                       24 ],
+    [1, "15.  Agentic AI Architecture",                             25 ],
+    [1, "16.  Feature Prioritisation",                              27 ],
+    [1, "17.  Lean Model Canvas",                                   28 ],
+    [1, "18.  Go-To-Market & STP",                                  29 ],
+    [1, "19.  User Flow & Customer Journey",                        30 ],
+    [1, "20.  Growth, Retention & Customer Service",                31 ],
+    [1, "21.  Responsible & Ethical AI",                            32 ],
+    [1, "22.  Wireframes & Prototype",                              33 ],
+    [1, "23.  Appendix",                                            34 ],
   ];
 
   return entries.map(([lvl, title, pg]) => {
+    const isPart = lvl === 0;          // PART A / PART B divider
     const isH1   = lvl === 1;
-    const sz     = isH1 ? 22 : 20;
-    const color  = isH1 ? C.navy : C.mblue;
+    const sz     = isPart ? 20 : (isH1 ? 22 : 20);
+    const color  = isPart ? C.blue : (isH1 ? C.navy : C.mblue);
     const pgColor = "94A3B8";
+    const cellBottom = (isH1 || isPart) ? bdr(isPart ? C.blue : "E2E8F0", isPart ? 6 : 2) : { style: BorderStyle.NONE };
+    const topMargin  = isPart ? 200 : (isH1 ? 80 : 40);
     return new Table({
       width: { size: CW, type: WidthType.DXA },
       columnWidths: [CW - 600, 600],
@@ -355,26 +342,23 @@ function buildTOC() {
       rows: [new TableRow({ children: [
         new TableCell({
           width: { size: CW - 600, type: WidthType.DXA },
-          borders: {
-            top: { style: BorderStyle.NONE }, bottom: isH1 ? bdr("E2E8F0", 2) : { style: BorderStyle.NONE },
-            left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE },
-          },
-          margins: { top: isH1 ? 80 : 40, bottom: isH1 ? 80 : 40, left: 0, right: 0 },
+          borders: { top: { style: BorderStyle.NONE }, bottom: cellBottom,
+            left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } },
+          margins: { top: topMargin, bottom: isH1 || isPart ? 80 : 40, left: 0, right: 0 },
           children: [new Paragraph({
-            children: [new TextRun({ text: title, font: "Calibri", size: sz*2, color, bold: isH1 })],
+            children: [new TextRun({ text: title, font: "Calibri", size: sz*2, color,
+              bold: isH1 || isPart, allCaps: isPart })],
             spacing: { before: 0, after: 0 },
           })],
         }),
         new TableCell({
           width: { size: 600, type: WidthType.DXA },
-          borders: {
-            top: { style: BorderStyle.NONE }, bottom: isH1 ? bdr("E2E8F0", 2) : { style: BorderStyle.NONE },
-            left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE },
-          },
-          margins: { top: isH1 ? 80 : 40, bottom: isH1 ? 80 : 40, left: 0, right: 0 },
+          borders: { top: { style: BorderStyle.NONE }, bottom: cellBottom,
+            left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } },
+          margins: { top: topMargin, bottom: isH1 || isPart ? 80 : 40, left: 0, right: 0 },
           children: [new Paragraph({
             alignment: AlignmentType.RIGHT,
-            children: [new TextRun({ text: String(pg), font: "Calibri", size: sz*2, color: pgColor, bold: isH1 })],
+            children: [new TextRun({ text: String(pg), font: "Calibri", size: sz*2, color: pgColor, bold: isH1 || isPart })],
             spacing: { before: 0, after: 0 },
           })],
         }),
@@ -394,6 +378,27 @@ function buildBody() {
     blank(60),
     ...buildTOC(),
     pgBreak(),
+
+    // ── TEAM & CONTRIBUTIONS ─────────────────────────────────────────
+    h1("Team & Contributions"),
+    body("This capstone was delivered by a five-member team. Each member's core areas of contribution across the project lifecycle are listed below."),
+    blank(60),
+    makeTable(
+      ["Team Member", "Student ID", "Core Contribution Areas"],
+      [
+        ["Akshay Kumar",    "⟨Student ID⟩", "Ideation, Industry Selection, Brainstorming, Customer Persona & Competitor Analysis, Key Metrics, Revenue Model, System Architecture, Solution Coding, MVP Demo, Wireframes, Project Write-up"],
+        ["Nidhi Prashant",  "⟨Student ID⟩", "Ideation, Market Scanning, Demand Forecast, SCAMPER / ERRC, Brainstorming, Revenue Model, PRD Authoring, Project Write-up"],
+        ["Varun Hangloo",   "⟨Student ID⟩", "Ideation, Experimental Tasks, Competitor Analysis, Market Scanning, Brainstorming, CVP Canvas, PRD Authoring, Project Write-up"],
+        ["Sumit Bhalla",    "⟨Student ID⟩", "Ideation, Brainstorming, Cost Structure, User Interviews & Data Collection, Project Write-up"],
+      ],
+      [2200, 1800, 5720]
+    ),
+    blank(60),
+    callout("Action Required Before Submission",
+      "Replace each ⟨Student ID⟩ placeholder with the member's official BITSoM student code. The guidelines require the team list to include student codes/IDs on every submission.",
+      C.lblue, C.navy),
+
+    ...partBanner("PART A", "Product & Technical Specification"),
 
     // ── 1. EXECUTIVE SUMMARY ─────────────────────────────────────────
     h1("1.  Executive Summary"),
@@ -763,9 +768,289 @@ function buildBody() {
       [2400, 1600, 1600, 4120]
     ),
 
-    // ── 13. APPENDIX ─────────────────────────────────────────────────
+    // ════════════════════════════════════════════════════════════════
+    //  PART B — PRODUCT STRATEGY, GO-TO-MARKET & RESPONSIBLE AI
+    // ════════════════════════════════════════════════════════════════
     pgBreak(),
-    h1("13.  Appendix"),
+    ...partBanner("PART B", "Product Strategy, Go-To-Market & Responsible AI"),
+
+    // ── 13. BUSINESS MODEL & VALUE PROPOSITION ───────────────────────
+    h1("13.  Business Model & Value Proposition"),
+    h2("13.1  Customer Value Proposition (CVP)"),
+    body("ChampInvestors equips wholesalers and internal sales representatives with an AI co-pilot that tells them precisely which financial advisor is most likely to sell which product right now, and hands them a ready-to-send, evidence-backed pitch. We convert a manual, intuition-led outreach process into a data-driven, explainable, and continuously improving revenue engine."),
+    blank(40),
+    callout("One-line CVP",
+      "“Know exactly which advisor to call, which product to pitch, and why — in under two minutes, with a compliant email already written.”",
+      C.lblue, C.navy),
+    h2("13.2  Value Proposition Canvas"),
+    blank(60),
+    makeTable(
+      ["Customer Profile", "Value Map"],
+      [
+        ["Jobs: prioritise outreach; personalise pitches; hit quota; stay compliant", "Products & Services: propensity scores, top-5 recommendations, SHAP-grounded pitch emails, Salesforce sync, agentic follow-ups"],
+        ["Pains: wasted time on cold leads; generic pitches; black-box distrust; manual CRM entry", "Pain Relievers: 3.9× lift targeting; persona-aware copy; SHAP explanations; auto Lead creation"],
+        ["Gains: higher conversion; faster cycles; advisor trust; manager visibility", "Gain Creators: 35%+ conversion on AI leads; <2 min per pitch; explainable rationale; live dashboards"],
+      ],
+      [4860, 4860]
+    ),
+    blank(80),
+    h2("13.3  Revenue Model"),
+    blank(60),
+    makeTable(
+      ["Stream", "Description", "Pricing Basis"],
+      [
+        ["SaaS Platform Licence",   "Per-seat subscription for sales reps and managers",               "$150–$400 / seat / month"],
+        ["Usage-Based AI Tier",     "Metered LLM pitch generation + agentic actions above a base quota", "$0.10–$0.30 / generated pitch"],
+        ["Enterprise Analytics",    "Org-wide dashboards, model governance, custom integrations",       "Annual contract ($50K–$250K)"],
+        ["Professional Services",   "Data integration, model tuning, compliance onboarding",            "Fixed-fee engagement"],
+      ],
+      [2600, 4720, 2400]
+    ),
+    blank(80),
+    h2("13.4  Unit of Sale, Cost Structure & Demand Forecast"),
+    bullet("Unit of sale: one seat-month of platform access (primary); one generated-and-actioned pitch (usage tier)."),
+    bullet("Cost structure: LLM API inference (variable), cloud compute & storage, data acquisition/licensing, ML engineering, compliance & security, customer success."),
+    bullet("Demand forecast: bottom-up from addressable seats (50,000+ US FAs ÷ advisor:rep ratio) × adoption curve; validated against pilot conversion uplift and seat expansion within design-partner firms."),
+
+    // ── 14. USER PERSONAS ────────────────────────────────────────────
+    pgBreak(),
+    h1("14.  User Personas"),
+    body("Four primary personas drive the product requirements. Each maps directly to a dashboard surface and a set of user stories (Section 12)."),
+    blank(60),
+    makeTable(
+      ["Persona", "Role & Goals", "Frustrations", "What the Product Gives Them"],
+      [
+        ["Sarah — Sales Representative", "Hit monthly quota; personalise outreach at scale", "Wastes hours on cold leads; pitches feel generic", "Ranked call list + ready pitch + SHAP rationale (Pitch Studio)"],
+        ["Marcus — Sales Manager",       "Coach team; forecast pipeline; defend AI use",     "No visibility into rep activity or model trust",   "Rep leaderboard, conversion analytics, model confidence (Sales Performance)"],
+        ["Priya — Data Scientist",        "Ship & monitor models; prove value to stakeholders","Manual retraining; opaque model behaviour",        "One-command pipeline, SHAP charts, drift detection, cycle reports (Propensity Engine)"],
+        ["David — Compliance Officer",    "Ensure FINRA-compliant, fair, auditable outreach", "PII exposure risk; un-reviewed AI communications", "PII pseudonymisation, mandatory risk disclosure, audit log (Responsible AI controls)"],
+      ],
+      [2300, 2500, 2360, 2560]
+    ),
+
+    // ── 15. AGENTIC AI ARCHITECTURE ──────────────────────────────────
+    pgBreak(),
+    h1("15.  Agentic AI Architecture"),
+    h2("15.1  Why Agentic, Not Just Generative"),
+    body("A single LLM call that fills a template is generative but not agentic. ChampInvestors' Layer 4 is built around an autonomous Sales Agent that, for every advisor, runs a closed decision loop, chooses among several possible actions, and invokes real tools to execute its decision. The agent decides not only what to say, but whether to act at all, which product to choose, which template tier to use, whether to follow up, and when to hand off to a human."),
+    blank(40),
+    callout("Agentic Loop",
+      "PERCEIVE → REASON → DECIDE → ACT (tool use) → REFLECT, executed autonomously per advisor (~6.6 tool calls each across 500 advisors).",
+      C.lblue, C.navy),
+    h2("15.2  Tool Registry"),
+    blank(60),
+    makeTable(
+      ["Tool", "Purpose"],
+      [
+        ["perceive_advisor",    "Read advisor profile, AUM, engagement, risk preference, channel"],
+        ["list_recommendations","Fetch top-K propensity-ranked products for the advisor"],
+        ["get_explanation",     "Retrieve SHAP drivers for an advisor-product pair"],
+        ["check_pitch_history", "Inspect prior pitches, fatigue signals, held products, last outcome"],
+        ["generate_pitch",      "Produce a persona-aware, SHAP-grounded pitch (template chosen by the agent)"],
+        ["push_to_salesforce",  "Create the Salesforce Lead for the generated pitch"],
+        ["schedule_followup",   "Queue a future follow-up with a reason"],
+        ["escalate_to_human",   "Route a risky/conflicting pairing to a human for suitability sign-off"],
+      ],
+      [2600, 7120]
+    ),
+    blank(80),
+    h2("15.3  Autonomous Decision Policy"),
+    blank(60),
+    makeTable(
+      ["Observed Condition", "Autonomous Action"],
+      [
+        ["Conservative advisor paired with a 5/5-risk product", "ESCALATE to human for suitability review"],
+        ["Top adjusted score below action floor (0.40)",        "DEFER — no outreach this cycle (protect goodwill)"],
+        ["Warm lead pitched within 21 days",                    "FOLLOW_UP — concise note with one new data point"],
+        ["Adjusted score ≥ 0.75",                          "PITCH with high-conviction template"],
+        ["Otherwise actionable opportunity",                    "PITCH with standard SHAP-grounded template"],
+        ["Low engagement (<40) after pitch",                    "Auto-schedule a 7-day proactive follow-up"],
+      ],
+      [4860, 4860]
+    ),
+    blank(60),
+    body("Two interchangeable reasoning back-ends share the identical tool-using loop: a deterministic policy reasoner (mock mode, runs with no API key for the demo) and an Anthropic Claude tool-calling reasoner (live mode). Every decision emits a full, auditable trace — making the agent both autonomous and explainable."),
+    h2("15.4  Guardrails & Human-in-the-Loop"),
+    bullet("Bounded loop: a hard cap on tool calls per advisor prevents runaway execution."),
+    bullet("Compliance escalation: risk-suitability conflicts are never auto-sent — they route to a human."),
+    bullet("Mandatory disclosure: every generated pitch carries a FINRA-compliant risk statement."),
+    bullet("Full traceability: each action records perceive/reason/decide/act/reflect for audit."),
+
+    // ── 16. FEATURE PRIORITISATION ───────────────────────────────────
+    pgBreak(),
+    h1("16.  Feature Prioritisation"),
+    h2("16.1  MoSCoW"),
+    blank(60),
+    makeTable(
+      ["Priority", "Features"],
+      [
+        ["Must Have",   "Propensity scoring, SHAP explanations, pitch generation, Salesforce sync, feedback capture, agentic decision loop"],
+        ["Should Have", "Product recommendation diversification, pilot simulation, drift detection, dashboard analytics"],
+        ["Could Have",  "Admin configuration panel, A/B testing of templates, multi-language pitches"],
+        ["Won't Have (now)", "Autonomous send without human review, real-money transactions, mobile-native app"],
+      ],
+      [2200, 7520]
+    ),
+    blank(80),
+    h2("16.2  RICE Scoring (Top Candidates)"),
+    blank(60),
+    makeTable(
+      ["Feature", "Reach", "Impact", "Confidence", "Effort", "RICE"],
+      [
+        ["Propensity scoring engine",  "All reps", "3 (massive)", "90%", "M", "High"],
+        ["Agentic pitch orchestration","All reps", "3 (massive)", "80%", "L", "High"],
+        ["SHAP explanations",          "All reps", "2 (high)",    "90%", "S", "High"],
+        ["Salesforce integration",     "All reps", "2 (high)",    "85%", "M", "Medium"],
+        ["Automated retraining",       "Data Sci", "2 (high)",    "70%", "L", "Medium"],
+      ],
+      [3120, 1300, 1700, 1400, 900, 1300]
+    ),
+
+    // ── 17. LEAN MODEL CANVAS ────────────────────────────────────────
+    pgBreak(),
+    h1("17.  Lean Model Canvas"),
+    blank(60),
+    makeTable(
+      ["Block", "Content"],
+      [
+        ["Problem",            "Manual, intuition-led advisor outreach; generic low-conversion pitches; no model trust; siloed CRM data"],
+        ["Customer Segments",  "B2B asset managers' sales/wholesaler teams; early adopters = mid-size US fund distributors"],
+        ["Unique Value Prop",  "Know which advisor to call, which product to pitch, and why — with a compliant email pre-written"],
+        ["Solution",           "Propensity ML + SHAP + agentic LLM pitch generation + Salesforce sync + continuous feedback loop"],
+        ["Channels",           "Direct enterprise sales, Salesforce AppExchange, design-partner referrals"],
+        ["Revenue Streams",    "Per-seat SaaS, usage-based AI tier, enterprise analytics, professional services"],
+        ["Cost Structure",     "LLM inference, cloud compute, data licensing, ML engineering, compliance & security"],
+        ["Key Metrics",        "ROC-AUC, lift@10%, pitch thumbs-up rate, advisor conversion rate, seat expansion"],
+        ["Unfair Advantage",   "Proprietary advisor-behaviour signal + explainable agentic loop + compliance-by-design"],
+      ],
+      [2400, 7320]
+    ),
+
+    // ── 18. GO-TO-MARKET & STP ───────────────────────────────────────
+    pgBreak(),
+    h1("18.  Go-To-Market & STP"),
+    h2("18.1  Segmentation, Targeting & Positioning"),
+    blank(60),
+    makeTable(
+      ["Dimension", "Definition"],
+      [
+        ["Segmentation", "By firm size (boutique / mid-size / national), by product complexity, by sales-team AI maturity"],
+        ["Targeting",    "Beachhead = mid-size US fund distributors (10–200 wholesalers) with Salesforce already deployed"],
+        ["Positioning",  "“The explainable AI co-pilot for asset-management sales teams” — vs. generic CRM AI add-ons and manual BI"],
+      ],
+      [2200, 7520]
+    ),
+    blank(80),
+    h2("18.2  The 7Ms"),
+    blank(60),
+    makeTable(
+      ["M", "Approach"],
+      [
+        ["Market",   "US asset-management distribution sales teams (50,000+ advisor relationships)"],
+        ["Mission",  "Maximise US market share via explainable, agentic advisor engagement"],
+        ["Message",  "Right advisor, right product, right now — with the reasoning shown"],
+        ["Media",    "Industry conferences, LinkedIn thought leadership, Salesforce AppExchange listing"],
+        ["Money",    "Land-and-expand: pilot seats → team rollout → enterprise analytics contract"],
+        ["Measure",  "Activation (seats live), conversion uplift, seat expansion, net revenue retention"],
+        ["Manpower", "Enterprise AE + sales engineer + customer success + compliance specialist"],
+      ],
+      [1800, 7920]
+    ),
+    blank(80),
+    h2("18.3  Channel Strategy & Launch"),
+    bullet("Primary channel: direct enterprise sales (owned) — complex, compliance-sensitive B2B sale needs a consultative motion."),
+    bullet("Secondary: Salesforce AppExchange (omnichannel discovery) for inbound and lower-friction trials."),
+    bullet("Channel parity: identical model outputs and audit trail whether accessed via dashboard or embedded Salesforce panel."),
+    bullet("Launch: 10-rep design-partner pilot → publish conversion-uplift case study → expand within firm → AppExchange GA."),
+
+    // ── 19. USER FLOW & JOURNEY ──────────────────────────────────────
+    pgBreak(),
+    h1("19.  User Flow & Customer Journey"),
+    h2("19.1  Core User Flow (Sales Rep)"),
+    blank(40),
+    numbered("Rep logs into the dashboard and opens Sales Performance / Pitch Studio."),
+    numbered("Reviews the ranked, propensity-scored advisor list for the day."),
+    numbered("Opens a high-propensity advisor; reads the SHAP rationale for the recommendation."),
+    numbered("Reviews the agent-generated pitch; edits if needed."),
+    numbered("Sends the pitch; Salesforce Lead is auto-created."),
+    numbered("Rates the pitch (thumbs + score); feedback flows back to the model."),
+    numbered("Agent schedules a follow-up if the advisor is a warm/low-engagement lead."),
+    blank(60),
+    h2("19.2  Customer Journey Map"),
+    blank(60),
+    makeTable(
+      ["Stage", "Rep Action", "Emotion", "Product Opportunity"],
+      [
+        ["Plan",     "Decide who to contact today",          "Overwhelmed by list size",   "AI-ranked priority list"],
+        ["Research", "Understand the advisor & product fit", "Uncertain, time-pressed",    "SHAP rationale + advisor profile"],
+        ["Engage",   "Write & send the pitch",               "Anxious about quality",      "Agent-generated, compliant pitch"],
+        ["Follow-up","Track responses & nudge",              "Forgetful, reactive",        "Auto-scheduled follow-ups"],
+        ["Improve",  "Learn what worked",                    "Wants to get better",        "Feedback loop + manager analytics"],
+      ],
+      [1600, 2900, 2300, 2920]
+    ),
+
+    // ── 20. GROWTH, RETENTION & CUSTOMER SERVICE ─────────────────────
+    pgBreak(),
+    h1("20.  Growth, Retention & Customer Service"),
+    h2("20.1  Increasing CLV & Renewal"),
+    bullet("Prove ROI early: surface conversion-uplift vs. baseline in the manager dashboard within the first cycle."),
+    bullet("Expand seats: land with a pilot team, expand across territories as conversion gains compound."),
+    bullet("Deepen lock-in: the feedback loop makes the model better the more the firm uses it (data network effect)."),
+    bullet("Reduce churn drivers: address the model-trust objection with SHAP explainability and the compliance objection with audit trails."),
+    blank(60),
+    h2("20.2  Growth Loops"),
+    bullet("Data loop: more usage → more feedback → better model → higher conversion → more usage."),
+    bullet("Champion loop: pilot success → internal champion → team rollout → reference case study → new logos."),
+    blank(60),
+    h2("20.3  Customer Service Strategy"),
+    bullet("Tiered support: in-app help + knowledge base (self-serve) → customer success manager (enterprise) → compliance specialist (regulatory queries)."),
+    bullet("Proactive health monitoring: flag firms with declining activation or model thumbs-up rate for CSM outreach."),
+    bullet("Quarterly model-governance review with each enterprise account."),
+
+    // ── 21. RESPONSIBLE & ETHICAL AI ─────────────────────────────────
+    pgBreak(),
+    h1("21.  Responsible & Ethical AI"),
+    blank(60),
+    makeTable(
+      ["Dimension", "Risk", "Mitigation in the Product"],
+      [
+        ["Fairness & Bias", "Propensity model could systematically under-serve certain advisor segments", "Monitor score distributions by segment; SHAP audits; retrain on balanced data"],
+        ["Explainability",  "Black-box recommendations erode trust & accountability",                    "SHAP rationale on every prediction and pitch; full agent decision trace"],
+        ["Privacy",         "Advisor/customer PII exposure",                                              "SHA-256 pseudonymisation before ML; data/ never in source control; purpose validation"],
+        ["Suitability",     "AI recommends an unsuitable product for an advisor's clients",               "Risk-compatibility filter + autonomous escalation to human sign-off"],
+        ["Communication",   "Non-compliant or misleading pitch content",                                 "Mandatory FINRA risk disclosure; human review gate before send"],
+        ["Autonomy",        "Agent acts beyond intended scope",                                           "Bounded tool-call loop; no autonomous send of money or un-reviewed comms"],
+      ],
+      [2200, 3560, 3960]
+    ),
+
+    // ── 22. WIREFRAMES ───────────────────────────────────────────────
+    pgBreak(),
+    h1("22.  Wireframes & Prototype"),
+    body("The MVP ships with a working, high-fidelity prototype (the FastAPI + Chart.js dashboard) that doubles as the wireframe reference. Each screen below is live and demo-able; lo-fi wireframes were used to validate layout before build."),
+    blank(60),
+    makeTable(
+      ["Screen", "Wireframe Intent", "Built State"],
+      [
+        ["Dashboard",            "At-a-glance KPIs + model & market context",        "6 KPI cards, SHAP chart, propensity donut, market charts"],
+        ["Advisor Intelligence", "Searchable data explorer for advisors & products", "Paginated 500-advisor table + 52 product cards"],
+        ["Propensity Engine",    "Model transparency & performance",                 "ROC-AUC/F1/precision/recall, lift curve, SHAP, feedback dist."],
+        ["AI Agent",             "Show the autonomous decision loop",                "Per-advisor perceive→reason→decide→act→reflect traces + action mix"],
+        ["Pitch Studio",         "Browse & inspect generated pitches",               "Tier-filtered pitch cards + full pitch modal with SHAP narrative"],
+        ["Sales Performance",    "Pilot analytics & rep leaderboard",                "Daily conversion chart, rep table, product conversion rates"],
+        ["Pipeline Runner",      "One-click operational control",                    "Live SSE-streamed full-pipeline execution"],
+      ],
+      [2300, 3500, 3920]
+    ),
+    blank(60),
+    callout("Live Demo",
+      "Run  python main.py  then  uvicorn ui.app:app --port 8000  and open http://localhost:8000. The MVP demo recording link should be inserted here before submission.",
+      C.lblue, C.navy),
+
+    // ── 23. APPENDIX ─────────────────────────────────────────────────
+    pgBreak(),
+    h1("23.  Appendix"),
     h2("Appendix A — Glossary"),
     blank(60),
     makeTable(
@@ -803,6 +1088,7 @@ function buildBody() {
         ["ProductRecommendationModel", "L3", "src/layer3_models/recommendation_model.py",     "Top-K products with diversification constraint"],
         ["ModelInterpretability",      "L3", "src/layer3_models/interpretability.py",         "SHAP TreeExplainer + natural-language narratives"],
         ["ModelMetricsReporter",       "L3", "src/layer3_models/model_metrics.py",            "ROC-AUC, AP, lift curves, score distribution"],
+        ["SalesAgent",                 "L4", "src/layer4_agent/sales_agent.py",               "Autonomous agent: perceive→reason→decide→act→reflect + tool use"],
         ["PitchGenerator",             "L4", "src/layer4_agent/pitch_generator.py",           "LLM pitch engine (mock + live Claude API)"],
         ["PromptTemplates",            "L4", "src/layer4_agent/prompt_templates.py",          "3 persona-aware pitch templates"],
         ["SalesforceClient",           "L4", "src/layer4_agent/salesforce_client.py",         "Mock / live Salesforce REST integration"],
@@ -813,6 +1099,32 @@ function buildBody() {
       ],
       [2800, 600, 3600, 2720]
     ),
+  ];
+}
+
+// ── part divider banner ───────────────────────────────────────────────
+function partBanner(tag, title) {
+  return [
+    blank(200),
+    new Table({
+      width: { size: CW, type: WidthType.DXA },
+      columnWidths: [CW],
+      rows: [new TableRow({ children: [new TableCell({
+        width: { size: CW, type: WidthType.DXA },
+        margins: pad(220, 220, 280, 280),
+        shading: { fill: C.navy, type: ShadingType.CLEAR },
+        borders: allBdr(C.navy, 0),
+        children: [
+          new Paragraph({ alignment: AlignmentType.CENTER,
+            children: [new TextRun({ text: tag, bold: true, font: "Calibri", size: 22, color: C.lblue, allCaps: true })],
+            spacing: { before: 0, after: 100 } }),
+          new Paragraph({ alignment: AlignmentType.CENTER,
+            children: [new TextRun({ text: title, bold: true, font: "Calibri", size: 36, color: C.white })],
+            spacing: { before: 0, after: 0 } }),
+        ],
+      })] })],
+    }),
+    pgBreak(),
   ];
 }
 
